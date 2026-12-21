@@ -1,0 +1,75 @@
+:root {
+  --fondo: #f3ede0;
+  --tarjeta: #faf6ec;
+  --borde: #d9cfbb;
+  --tinta: #2b2a28;
+  --tinta-2: #6b665d;
+  --acento: #b5382b;
+  --ok: #4f6b2e;
+  --supervivencia: #3b5a7a;
+  --ocio: #a85f2c;
+  --cultura: #5b6e37;
+  --extras: #6b4e7a;
+  --mincho: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', Georgia, serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #1e1c1a;
+    --tarjeta: #2a2724;
+    --borde: #45403a;
+    --tinta: #ede6d8;
+    --tinta-2: #b3ab9d;
+    --acento: #c9503f;
+    --ok: #a9bc7d;
+    --supervivencia: #86a6c8;
+    --ocio: #e2a066;
+    --cultura: #a9bc7d;
+    --extras: #b396c2;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--tinta);
+  font: 16px/1.45 -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+h1, h2 { font-family: var(--mincho); font-weight: 600; }
+h1 { font-size: 1.9rem; margin: 0 0 4px; }
+h1 .sello { color: var(--acento); }
+h2 { font-size: 1.3rem; margin: 0 0 12px; }
+.sub { color: var(--tinta-2); margin: 0 0 24px; }
+.grid { display: grid; gap: 16px; }
+@media (min-width: 760px) { .grid.dos { grid-template-columns: 1fr 1fr; } }
+section.card {
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  padding: 18px;
+}
+.resumen { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.resumen .gran { font-family: var(--mincho); font-size: 2.2rem; }
+.ok { color: var(--ok); }
+.mal { color: var(--acento); }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--borde); vertical-align: top; }
+td.num, th.num { text-align: right; white-space: nowrap; }
+th { color: var(--tinta-2); font-weight: 500; font-size: 0.9rem; }
+label { display: block; font-size: 0.9rem; color: var(--tinta-2); margin: 10px 0 4px; }
+input, select {
+  font: inherit;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--borde);
+  background: var(--fondo);
+  color: var(--tinta);
+}
+.fila { display: flex; gap: 10px; }
+.fila > * { flex: 1; }
+.cifra { font-family: var(--mincho); font-size: 1.6rem; margin-top: 12px; }
+.nota { color: var(--tinta-2); font-size: 0.9rem; }
+.cat { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+details summary { cursor: pointer; color: var(--tinta-2); }

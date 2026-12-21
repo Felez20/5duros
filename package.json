@@ -1,0 +1,28 @@
+{
+  "name": "5duros",
+  "version": "0.1.0",
+  "description": "五Duros: Kakebo digital",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "test": "vitest run"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Felez20/5duros.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Felez20/5duros/issues"
+  },
+  "homepage": "https://github.com/Felez20/5duros#readme",
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  },
+  "private": true,
+  "type": "module"
+}
