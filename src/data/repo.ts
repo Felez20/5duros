@@ -196,8 +196,9 @@ export class Repo {
     const c = (await this.conceptos()).find((x) => x.ambito === ambito && x.nombre === nombre);
     if (c) return c.id;
     const t = nowIso();
-    const id = newId();
-    await this.db.conceptos.add({ id, kakebo_id: KAKEBO_ID, creado: t, modificado: t, borrado: false, nombre, ambito, orden: 99, oculto: true, vigilado: false });
+    // Id fijo: si dos dispositivos lo crean sin conexión, la nube los une en uno.
+    const id = `sis-${ambito}-${nombre.normalize('NFD').replace(/[^\w]+/g, '-').toLowerCase()}`;
+    await this.db.conceptos.put({ id, kakebo_id: KAKEBO_ID, creado: t, modificado: t, borrado: false, nombre, ambito, orden: 99, oculto: true, vigilado: false });
     return id;
   }
 
@@ -502,6 +503,37 @@ export class Repo {
     });
     await this.init();
   }
+
+  // ───── Copia completa (F9.5, RNF6) ─────
+
+  /** Todos los datos (menos los ajustes del dispositivo) en un fichero JSON abierto. */
+  async exportar(): Promise<CopiaCompleta> {
+    const tablas: Record<string, unknown[]> = {};
+    for (const t of TABLAS_COPIA) tablas[t] = await this.db.table(t).toArray();
+    return { app: '5duros', version: 1, fecha: nowIso(), tablas };
+  }
+
+  /**
+   * Restaura una copia: sustituye los datos de este dispositivo. Las fechas de
+   * modificación pasan a ahora para que, si hay nube, la copia gane y se suba.
+   */
+  async importar(copia: unknown): Promise<number> {
+    const c = copia as CopiaCompleta;
+    if (!c || c.app !== '5duros' || c.version !== 1 || typeof c.tablas !== 'object') throw new Error('Este fichero no es una copia de 五Duros.');
+    const t = nowIso();
+    let n = 0;
+    await this.db.transaction('rw', TABLAS_COPIA.map((x) => this.db.table(x)), async () => {
+      for (const x of TABLAS_COPIA) {
+        const filas = (c.tablas[x] ?? []) as Record<string, unknown>[];
+        if (!Array.isArray(filas)) throw new Error('Copia dañada.');
+        await this.db.table(x).clear();
+        await this.db.table(x).bulkPut(filas.map((f) => ({ ...f, modificado: t })));
+        n += filas.length;
+      }
+    });
+    return n;
+  }
+
 }
 
 /** Hook: se vuelve a calcular solo cuando cambian los datos que lee. */
@@ -512,4 +544,8 @@ export function useLive<T>(query: () => Promise<T>, deps: unknown[] = []): T | u
     return () => sub.unsubscribe();
   }, deps);
   return value;
+
 }
+
+export const TABLAS_COPIA = ['conceptos', 'gastos', 'meses', 'ingresos', 'fijos', 'objetivos', 'dias', 'notas', 'cierres', 'hucha', 'compras'] as const;
+export interface CopiaCompleta { app: '5duros'; version: 1; fecha: string; tablas: Record<string, unknown[]> }

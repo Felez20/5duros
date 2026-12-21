@@ -17,6 +17,9 @@ import { EditarGasto } from './EditarGasto';
 import { Logo, Ventana } from './piezas';
 import { rangoCorto } from './textos';
 import { Ver } from './Ver';
+import { PantallaBloqueo, useBloqueada } from './Bloqueo';
+import { NuevaClave, PreguntaArranque } from './Cuenta';
+import { servicioNube, useNube } from './servicio';
 import { toExpenses, vistaSemana } from './vista';
 import { weekOfDate } from '../core/calendar';
 
@@ -53,6 +56,16 @@ export function App({ repo }: { repo: Repo }) {
   const [tab, setTab] = useState<Tab>(ancha ? 'ver' : 'apuntar');
   const [modal, setModal] = useState(false);
   const [editando, setEditando] = useState<Gasto | null>(null);
+
+  const srv = servicioNube(repo.db);
+  const nube = useNube(srv);
+  const [bloqueada, abrir] = useBloqueada();
+  const [nuevaVersion, setNuevaVersion] = useState<ServiceWorker | null>(null);
+  useEffect(() => {
+    const f = (e: Event) => setNuevaVersion((e as CustomEvent<ServiceWorker>).detail);
+    window.addEventListener('nueva-version', f);
+    return () => window.removeEventListener('nueva-version', f);
+  }, []);
 
   const conceptos = useLive(() => repo.conceptos());
   const gastos = useLive(() => repo.gastos());
@@ -108,7 +121,7 @@ export function App({ repo }: { repo: Repo }) {
   const cuerpo =
     tab === 'apuntar' && !ancha ? apuntar
       : tab === 'ver' || tab === 'apuntar' ? ver
-        : tab === 'ajustes' ? <Ajustes repo={repo} ajustes={ajustes} conceptos={conceptos} />
+        : tab === 'ajustes' ? <Ajustes repo={repo} ajustes={ajustes} conceptos={conceptos} srv={srv} />
           : (
             <div class="col">
               <h1 class="titulo">Informes</h1>
@@ -116,8 +129,20 @@ export function App({ repo }: { repo: Repo }) {
             </div>
           );
 
-  const editor = editando && (
-    <EditarGasto repo={repo} gasto={editando} conceptos={conceptos} hoy={hoy} onCerrar={() => setEditando(null)} />
+  if (bloqueada) return <PantallaBloqueo onAbrir={abrir} conClave={nube.sesion ? (c) => srv.comprobarClave(c) : null} />;
+
+  const editor = (
+    <>
+      {editando && <EditarGasto repo={repo} gasto={editando} conceptos={conceptos} hoy={hoy} onCerrar={() => setEditando(null)} />}
+      {nube.arranque === 'preguntar' && <PreguntaArranque srv={srv} />}
+      {nube.recuperando && <NuevaClave srv={srv} />}
+      {nuevaVersion && (
+        <div class="toast" role="status">
+          <span>Hay una versión nueva de 五Duros</span>
+          <button type="button" class="chip-btn" onClick={() => nuevaVersion.postMessage('actualizar')}>Actualizar</button>
+        </div>
+      )}
+    </>
   );
 
   if (ancha) {

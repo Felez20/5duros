@@ -4,8 +4,11 @@ import type { Ajustes as TAjustes, ConceptScope, Concepto } from '../data/db';
 import type { Repo } from '../data/repo';
 import { AMBITO } from './textos';
 import { Ventana } from './piezas';
+import { SeccionBloqueo, SeccionCopia, SeccionCuenta } from './Cuenta';
+import { useNube, type ServicioNube } from './servicio';
 
-export function Ajustes({ repo, ajustes, conceptos }: { repo: Repo; ajustes: TAjustes; conceptos: Concepto[] }) {
+export function Ajustes({ repo, ajustes, conceptos, srv }: { repo: Repo; ajustes: TAjustes; conceptos: Concepto[]; srv: ServicioNube }) {
+  const nube = useNube(srv);
   const [verConceptos, setVerConceptos] = useState(false);
   const [confirmarBorrado, setConfirmarBorrado] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -38,6 +41,10 @@ export function Ajustes({ repo, ajustes, conceptos }: { repo: Repo; ajustes: TAj
         </div>
       </div>
 
+      <SeccionCuenta srv={srv} />
+      <SeccionBloqueo />
+      <SeccionCopia repo={repo} />
+
       <h2 class="titulo" style={{ fontSize: '16px' }}>Solo para probar esta versión</h2>
       <div class="tarjeta pad" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
         <label class="item" style={{ padding: '4px 0' }}>
@@ -45,7 +52,9 @@ export function Ajustes({ repo, ajustes, conceptos }: { repo: Repo; ajustes: TAj
           <input type="checkbox" checked={ajustes.modoPrueba} style={{ width: '22px', height: '22px' }}
             onChange={(e) => repo.cambiarAjustes({ modoPrueba: (e.target as HTMLInputElement).checked })} />
         </label>
-        {confirmarBorrado ? (
+        {nube.sesion ? (
+          <div class="muted" style={{ fontSize: '12px' }}>Para borrar los datos de prueba, cierra antes la sesión: si no, volverían desde la nube.</div>
+        ) : confirmarBorrado ? (
           <div class="aviso" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
             <span>¿Borrar todos los datos de este dispositivo (meses, gastos, conceptos, hucha)?</span>
             <span style={{ display: 'flex', gap: '8px' }}>
@@ -62,7 +71,7 @@ export function Ajustes({ repo, ajustes, conceptos }: { repo: Repo; ajustes: TAj
       </div>
 
       <div class="muted" style={{ fontSize: '12px' }}>
-        Los datos se guardan solo en este dispositivo. La cuenta, la sincronización, el bloqueo y las copias llegan en la iteración 4.
+        {nube.sesion ? 'Tus datos se guardan en este dispositivo y en la nube (UE).' : 'Sin cuenta, los datos se guardan solo en este dispositivo.'}
       </div>
 
       {verConceptos && <Conceptos repo={repo} conceptos={conceptos} onCerrar={() => setVerConceptos(false)} />}

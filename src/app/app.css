@@ -211,3 +211,12 @@ table.semana td.tot { text-align: right; padding: 4px 6px; font-weight: 600; }
   .modal { animation: sube 0.18s ease-out; }
   @keyframes sube { from { transform: translateY(12px); opacity: 0.6; } }
 }
+
+/* ───── Aviso de versión nueva ───── */
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 60;
+  display: flex; gap: 10px; align-items: center;
+  background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 14px;
+  padding: 8px 10px 8px 14px; box-shadow: 0 6px 24px rgba(0,0,0,.12); font-size: 14px; max-width: calc(100% - 24px);
+}
