@@ -19,10 +19,16 @@
   },
   "homepage": "https://github.com/Felez20/5duros#readme",
   "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "fake-indexeddb": "^6.2.9",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
     "vitest": "^5.1.2"
   },
   "private": true,
-  "type": "module"
+  "type": "module",
+  "dependencies": {
+    "dexie": "^4.4.7",
+    "preact": "^11.3.0"
+  }
 }

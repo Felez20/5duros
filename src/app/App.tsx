@@ -1,0 +1,145 @@
+/**
+ * 五Duros: estructura por tareas (D1). iPhone: barra inferior y se abre en
+ * Apuntar. iPad y ordenador: barra lateral, se abre en Ver y Apuntar sale como
+ * ventana emergente (D2, D8).
+ */
+import { useEffect, useMemo, useState } from 'preact/hooks';
+import { firstUsableMonth, formatDate, todayInMadrid, type LocalDate } from '../core/calendar';
+import type { Gasto } from '../data/db';
+import { Repo, useLive } from '../data/repo';
+import { Apuntar } from './Apuntar';
+import { Ajustes } from './Ajustes';
+import { EditarGasto } from './EditarGasto';
+import { Logo, Ventana } from './piezas';
+import { rangoCorto } from './textos';
+import { Ver } from './Ver';
+import { toExpenses, vistaSemana } from './vista';
+import { weekOfDate } from '../core/calendar';
+
+type Tab = 'apuntar' | 'ver' | 'informes' | 'ajustes';
+const TABS: [Tab, string][] = [['apuntar', 'Apuntar'], ['ver', 'Ver'], ['informes', 'Informes'], ['ajustes', 'Ajustes']];
+
+function useAncha(): boolean {
+  const q = '(min-width: 760px)';
+  const [m, setM] = useState(() => window.matchMedia(q).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(q);
+    const f = () => setM(mq.matches);
+    mq.addEventListener('change', f);
+    return () => mq.removeEventListener('change', f);
+  }, []);
+  return m;
+}
+
+/** Fecha de hoy en Madrid, actualizada al pasar la medianoche (RP4). */
+function useHoy(): LocalDate {
+  const [hoy, setHoy] = useState(todayInMadrid());
+  useEffect(() => {
+    const f = () => setHoy(todayInMadrid());
+    const id = setInterval(f, 30_000);
+    document.addEventListener('visibilitychange', f);
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', f); };
+  }, []);
+  return hoy;
+}
+
+export function App({ repo }: { repo: Repo }) {
+  const ancha = useAncha();
+  const hoy = useHoy();
+  const [tab, setTab] = useState<Tab>(ancha ? 'ver' : 'apuntar');
+  const [modal, setModal] = useState(false);
+  const [editando, setEditando] = useState<Gasto | null>(null);
+
+  const conceptos = useLive(() => repo.conceptos());
+  const gastos = useLive(() => repo.gastos());
+  const ajustes = useLive(() => repo.ajustes());
+
+  useEffect(() => {
+    const ap = ajustes?.apariencia ?? 'auto';
+    if (ap === 'auto') delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = ap;
+    const dark = ap === 'oscuro' || (ap === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#1E1C1A' : '#F3EDE0');
+  }, [ajustes?.apariencia]);
+
+  // Atajo de teclado en ordenador: «n» abre Apuntar.
+  useEffect(() => {
+    if (!ancha) return;
+    const k = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (e.key === 'n' && !e.metaKey && !e.ctrlKey && !/INPUT|TEXTAREA|SELECT/.test(t.tagName)) { e.preventDefault(); setModal(true); }
+    };
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [ancha]);
+
+  const mapa = useMemo(() => new Map((conceptos ?? []).map((c) => [c.id, c])), [conceptos]);
+  const expenses = useMemo(() => toExpenses(gastos ?? [], mapa), [gastos, mapa]);
+
+  if (!conceptos || !gastos || !ajustes) {
+    return <div class="shell" style={{ alignItems: 'center', justifyContent: 'center' }}><Logo size={36} /></div>;
+  }
+
+  const presupuesto = ajustes.presupuestoPrueba;
+  const monedero = (f: LocalDate) => vistaSemana(expenses, f, presupuesto).monedero;
+  const inicio = firstUsableMonth(hoy).start;
+  const puedeApuntar = (f: LocalDate) =>
+    !ajustes.modoPrueba && f < inicio ? `Tu primer mes empieza el lunes ${formatDate(inicio)}. Hasta entonces solo se prepara la app.` : null;
+
+  const apuntar = (
+    <Apuntar repo={repo} conceptos={conceptos} hoy={hoy} monedero={monedero} redondeo={ajustes.redondeo}
+      teclado={!ancha} puedeApuntar={puedeApuntar} />
+  );
+  const ver = (
+    <Ver gastos={gastos} expenses={expenses} conceptos={mapa} hoy={hoy} presupuesto={presupuesto}
+      redondeo={ajustes.redondeo} ancha={ancha} onEditar={setEditando} />
+  );
+  const cuerpo =
+    tab === 'apuntar' && !ancha ? apuntar
+      : tab === 'ver' || tab === 'apuntar' ? ver
+        : tab === 'ajustes' ? <Ajustes repo={repo} ajustes={ajustes} conceptos={conceptos} />
+          : (
+            <div class="col">
+              <h1 class="titulo">Informes</h1>
+              <div class="tarjeta pad muted">Balance del mes, conceptos vigilados, recuento anual y exportación llegan en las iteraciones 3 y 5.</div>
+            </div>
+          );
+
+  const editor = editando && (
+    <EditarGasto repo={repo} gasto={editando} conceptos={conceptos} hoy={hoy} onCerrar={() => setEditando(null)} />
+  );
+
+  if (ancha) {
+    return (
+      <div class="ancha">
+        <aside aria-label="Secciones">
+          <Logo size={30} />
+          <button type="button" class="btn" style={{ marginBottom: '14px' }} onClick={() => setModal(true)} title="Atajo: tecla N">+ Apuntar</button>
+          {TABS.filter(([k]) => k !== 'apuntar').map(([k, n]) => (
+            <button type="button" key={k} class="nav" aria-current={tab === k || (k === 'ver' && tab === 'apuntar') ? 'page' : undefined} onClick={() => setTab(k)}>{n}</button>
+          ))}
+        </aside>
+        <main>{cuerpo}</main>
+        {modal && <Ventana titulo="Apuntar gasto" onCerrar={() => setModal(false)}>{apuntar}</Ventana>}
+        {editor}
+      </div>
+    );
+  }
+
+  const { week } = weekOfDate(hoy);
+  return (
+    <div class="shell">
+      <header class="top">
+        <Logo />
+        <small>Semana {week.index} · {rangoCorto(week.start, week.end)}</small>
+      </header>
+      <div class={tab === 'apuntar' ? 'contenido fijo' : 'contenido'}>{cuerpo}</div>
+      <nav class="abajo" aria-label="Secciones">
+        {TABS.map(([k, n]) => (
+          <button type="button" key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>{n}</button>
+        ))}
+      </nav>
+      {editor}
+    </div>
+  );
+}

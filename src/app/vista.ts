@@ -1,0 +1,100 @@
+/**
+ * Cálculos de pantalla: convierte los gastos guardados en lo que muestran
+ * Apuntar y Ver. No guarda nada; todo sale del núcleo de cálculo.
+ */
+import { kakeboMonth, weekOfDate, addDays, type KakeboMonth, type LocalDate, type Week } from '../core/calendar';
+import type { Cents } from '../core/money';
+import {
+  CATEGORIES,
+  categoryTotalsBetween,
+  totalBetween,
+  weeklyWallets,
+  type Category,
+  type CategoryTotals,
+  type Expense,
+  type WeekSummary,
+} from '../core/month';
+import type { Concepto, Gasto } from '../data/db';
+
+export function toExpenses(gastos: readonly Gasto[], conceptos: ReadonlyMap<string, Concepto>): Expense[] {
+  return gastos.map((g) => ({
+    date: g.fecha,
+    amount: g.importe,
+    category: g.categoria,
+    concept: conceptos.get(g.concepto_id)?.nombre ?? '—',
+  }));
+}
+
+export interface Monedero {
+  /** null = presupuesto pendiente (RN5). */
+  inicio: Cents | null;
+  gastado: Cents;
+  quedan: Cents | null;
+}
+
+export interface VistaSemana {
+  month: KakeboMonth;
+  week: Week;
+  monedero: Monedero;
+  porCategoria: CategoryTotals;
+  porDia: { fecha: LocalDate; total: Cents; porCategoria: CategoryTotals }[];
+}
+
+export interface VistaMes {
+  month: KakeboMonth;
+  presupuesto: Cents | null;
+  gastado: Cents;
+  disponible: Cents | null;
+  semanas: (WeekSummary | { index: number; start: LocalDate; end: LocalDate; spent: Cents; wallet: null; remaining: null })[];
+  porCategoria: CategoryTotals;
+}
+
+function gastosDelMes(expenses: readonly Expense[], m: KakeboMonth): Expense[] {
+  return expenses.filter((e) => e.date >= m.start && e.date <= m.end);
+}
+
+export function vistaMes(expenses: readonly Expense[], date: LocalDate, presupuesto: Cents | null): VistaMes {
+  const { month } = weekOfDate(date);
+  const delMes = gastosDelMes(expenses, month);
+  const gastado = totalBetween(delMes, month.start, month.end);
+  const semanas =
+    presupuesto === null
+      ? month.weeks.map((w) => ({ ...w, spent: totalBetween(delMes, w.start, w.end), wallet: null, remaining: null }))
+      : weeklyWallets(month, presupuesto, delMes);
+  return {
+    month,
+    presupuesto,
+    gastado,
+    disponible: presupuesto === null ? null : presupuesto - gastado,
+    semanas,
+    porCategoria: categoryTotalsBetween(delMes, month.start, month.end),
+  };
+}
+
+export function vistaSemana(expenses: readonly Expense[], date: LocalDate, presupuesto: Cents | null): VistaSemana {
+  const { month, week } = weekOfDate(date);
+  const mes = vistaMes(expenses, date, presupuesto);
+  const s = mes.semanas[week.index - 1];
+  const porDia = [];
+  for (let i = 0; i < 7; i++) {
+    const fecha = addDays(week.start, i);
+    porDia.push({
+      fecha,
+      total: totalBetween(expenses, fecha, fecha),
+      porCategoria: categoryTotalsBetween(expenses, fecha, fecha),
+    });
+  }
+  return {
+    month,
+    week,
+    monedero: { inicio: s.wallet, gastado: s.spent, quedan: s.remaining },
+    porCategoria: categoryTotalsBetween(expenses, week.start, week.end),
+    porDia,
+  };
+}
+
+export function maxCategoria(t: CategoryTotals): Cents {
+  return Math.max(1, ...CATEGORIES.map((c: Category) => t[c]));
+}
+
+export { kakeboMonth };
