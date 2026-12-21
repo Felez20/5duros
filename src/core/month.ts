@@ -13,7 +13,12 @@ export const CATEGORIES = ['supervivencia', 'ocio', 'cultura', 'extras'] as cons
 /** Las cuatro categorías fijas (RN1). No se crean, borran ni renombran. */
 export type Category = (typeof CATEGORIES)[number];
 
-export type BudgetOption = 'A' | 'B';
+/**
+ * A: se ahorra lo que sobre. B: se aparta ③ al empezar.
+ * C (mejora propia, no está en el libro): se fija el gasto previsto por semana;
+ * ③ = ① − ② − gasto semanal × semanas del mes, y ④ = gasto semanal × semanas.
+ */
+export type BudgetOption = 'A' | 'B' | 'C';
 
 export class RuleError extends Error {
   constructor(
@@ -54,8 +59,12 @@ export interface BudgetInput {
   /** Importes estimados de los gastos fijos del mes (②). */
   fixedExpenses: readonly Cents[];
   option: BudgetOption;
-  /** ③, obligatorio y mayor que cero en opción B (RN6). */
+  /** ③, obligatorio y mayor que cero en opción B (RN6). En C se calcula. */
   plannedSaving?: Cents;
+  /** Opción C: gasto previsto por semana. */
+  weeklyPlan?: Cents;
+  /** Opción C: semanas del mes Kakebo (4 o 5). */
+  weeks?: number;
   /** Sobrante (positivo) o déficit (negativo) que llega del mes anterior (RN9). */
   carryover?: Cents;
   /** Dinero sacado de la hucha hacia este mes (decisión DOC2). */
@@ -82,6 +91,29 @@ export function validatePlannedSaving(income: Cents, fixed: Cents, plannedSaving
   }
 }
 
+/**
+ * Opción C: ③ = ① − ② − gasto semanal previsto × semanas.
+ * El gasto semanal debe ser mayor que cero y, multiplicado por las semanas,
+ * no puede superar ① − ② (③ nunca negativo).
+ */
+export function plannedSavingFromWeekly(
+  income: Cents,
+  fixed: Cents,
+  weeklyPlan?: Cents,
+  weeks?: number,
+): Cents {
+  if (weeks !== 4 && weeks !== 5) throw new RuleError('RN20', 'el mes debe tener 4 o 5 semanas');
+  if (weeklyPlan === undefined || weeklyPlan <= 0) {
+    throw new RuleError('RN20', 'en la opción C el gasto semanal previsto debe ser mayor que cero');
+  }
+  assertCents(weeklyPlan);
+  const saving = income - fixed - weeklyPlan * weeks;
+  if (saving < 0) {
+    throw new RuleError('RN20', 'el gasto semanal previsto por las semanas del mes supera ingresos menos gastos fijos');
+  }
+  return saving;
+}
+
 export function computeBudget(input: BudgetInput): Budget {
   const income = sum(input.incomes);
   const fixed = sum(input.fixedExpenses);
@@ -91,6 +123,8 @@ export function computeBudget(input: BudgetInput): Budget {
   if (input.option === 'B') {
     validatePlannedSaving(income, fixed, input.plannedSaving);
     plannedSaving = input.plannedSaving!;
+  } else if (input.option === 'C') {
+    plannedSaving = plannedSavingFromWeekly(income, fixed, input.weeklyPlan, input.weeks);
   }
   const available = income - fixed - plannedSaving + carryover + fromPiggy;
   return { income, fixed, plannedSaving, carryover, fromPiggy, available };
@@ -276,13 +310,13 @@ export interface SavingsInput {
 
 /**
  * Ahorro del mes:
- *  A: parte del saldo al ahorro. B: ③ + parte del saldo al ahorro.
+ *  A: parte del saldo al ahorro. B y C: ③ + parte del saldo al ahorro.
  *  + diferencias de factura menores + ingresos inesperados al ahorro
  *  − déficit cubierto con ahorro. El saldo pasado al mes siguiente y la hucha
  *  no son ahorro.
  */
 export function monthSavings(input: SavingsInput): Cents {
-  const base = input.option === 'B' ? assertCents(input.plannedSaving ?? 0) : 0;
+  const base = input.option === 'A' ? 0 : assertCents(input.plannedSaving ?? 0);
   return (
     base +
     partTotal(input.distribution, 'ahorro') +

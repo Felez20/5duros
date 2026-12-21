@@ -93,8 +93,16 @@ function renderChecks(): string {
 }
 
 // ───────── Mes de referencia ─────────
-function renderReference(option: 'A' | 'B'): string {
-  const b = computeBudget({ incomes: INCOMES, fixedExpenses: FIXED, option, plannedSaving: option === 'B' ? e(80) : undefined });
+type Opt = 'A' | 'B' | 'C';
+function renderReference(option: Opt): string {
+  const b = computeBudget({
+    incomes: INCOMES,
+    fixedExpenses: FIXED,
+    option,
+    plannedSaving: option === 'B' ? e(80) : undefined,
+    weeklyPlan: option === 'C' ? e(100) : undefined,
+    weeks: MONTH.weeks.length,
+  });
   const r = computeMonthResult(MONTH, b, referenceExpenses());
   const weeks = r.weeks
     .map((w) => `<tr><td>Semana ${w.index}<br><span class="nota">${formatDate(w.start)} – ${formatDate(w.end)}</span></td>
@@ -105,11 +113,12 @@ function renderReference(option: 'A' | 'B'): string {
     <h2>Mes de ejemplo (marzo de 2027)</h2>
     <label for="opt">Opción del mes</label>
     <select id="opt"><option value="A"${option === 'A' ? ' selected' : ''}>A · ahorrar lo que sobre</option>
-    <option value="B"${option === 'B' ? ' selected' : ''}>B · ahorrar 80 € al empezar</option></select>
+    <option value="B"${option === 'B' ? ' selected' : ''}>B · ahorrar 80 € al empezar</option>
+    <option value="C"${option === 'C' ? ' selected' : ''}>C · prever 100 € por semana</option></select>
     <table style="margin-top:12px"><tbody>
       <tr><td>① Ingresos</td><td class="num">${formatEuros(b.income)}</td></tr>
       <tr><td>② Gastos fijos</td><td class="num">${formatEuros(b.fixed)}</td></tr>
-      ${option === 'B' ? `<tr><td>③ Ahorro previo</td><td class="num">${formatEuros(b.plannedSaving)}</td></tr>` : ''}
+      ${option !== 'A' ? `<tr><td>③ ${option === 'C' ? 'Ahorro previsto (100 € × 5 semanas)' : 'Ahorro previo'}</td><td class="num">${formatEuros(b.plannedSaving)}</td></tr>` : ''}
       <tr><td><strong>④ Disponible</strong></td><td class="num"><strong>${formatEuros(b.available)}</strong></td></tr>
     </tbody></table>
     <table style="margin-top:12px"><thead><tr><th>Semana</th><th class="num">Monedero</th><th class="num">Gastado</th><th class="num">Queda</th></tr></thead><tbody>${weeks}</tbody></table>
@@ -151,8 +160,12 @@ function renderCalculator(): string {
     <label for="ing">① Ingresos</label><input id="ing" inputmode="decimal" value="1.050; 200">
     <label for="fij">② Gastos fijos</label><input id="fij" inputmode="decimal" value="280; 25; 20; 50; 13; 40; 9; 80; 20; 40">
     <div class="fila">
-      <div><label for="copt">Opción</label><select id="copt"><option>A</option><option>B</option></select></div>
+      <div><label for="copt">Opción</label><select id="copt"><option>A</option><option>B</option><option>C</option></select></div>
       <div><label for="aho">③ Ahorro previo (B)</label><input id="aho" inputmode="decimal" value="80"></div>
+    </div>
+    <div class="fila">
+      <div><label for="sem">Gasto previsto por semana (C)</label><input id="sem" inputmode="decimal" value="100"></div>
+      <div><label for="nsem">Semanas del mes (C)</label><select id="nsem"><option>4</option><option selected>5</option></select></div>
     </div>
     <label for="arr">Arrastre del mes anterior (negativo si es déficit)</label><input id="arr" inputmode="decimal" value="0">
     <div id="calc-out" class="cifra"></div>`;
@@ -163,16 +176,18 @@ function updateCalculator(): void {
   const list = (s: string) => s.split(';').map((x) => x.trim()).filter(Boolean).map(parseEuros);
   const out = document.getElementById('calc-out')!;
   try {
-    const option = val('copt') as 'A' | 'B';
+    const option = val('copt') as Opt;
     const b = computeBudget({
       incomes: list(val('ing')),
       fixedExpenses: list(val('fij')),
       option,
       plannedSaving: option === 'B' ? parseEuros(val('aho') || '0') : undefined,
       carryover: parseEuros(val('arr') || '0'),
+      weeklyPlan: option === 'C' ? parseEuros(val('sem') || '0') : undefined,
+      weeks: Number(val('nsem')),
     });
     out.className = 'cifra';
-    out.innerHTML = `④ = ${formatEuros(b.available)}<div class="nota">① ${formatEuros(b.income)} · ② ${formatEuros(b.fixed)}${option === 'B' ? ` · ③ ${formatEuros(b.plannedSaving)}` : ''}</div>`;
+    out.innerHTML = `④ = ${formatEuros(b.available)}<div class="nota">① ${formatEuros(b.income)} · ② ${formatEuros(b.fixed)}${option !== 'A' ? ` · ③ ${formatEuros(b.plannedSaving)}` : ''}</div>`;
   } catch (err) {
     out.className = 'mal';
     out.textContent = (err as Error).message;
@@ -180,7 +195,7 @@ function updateCalculator(): void {
 }
 
 // ───────── Montaje ─────────
-let option: 'A' | 'B' = 'A';
+let option: Opt = 'A';
 let year = 2027;
 let date = todayInMadrid();
 
@@ -200,7 +215,7 @@ function drawRef() {
   const el = document.getElementById('ref')!;
   el.innerHTML = renderReference(option);
   el.querySelector('#opt')!.addEventListener('change', (ev) => {
-    option = (ev.target as HTMLSelectElement).value as 'A' | 'B';
+    option = (ev.target as HTMLSelectElement).value as Opt;
     drawRef();
   });
 }
@@ -218,7 +233,7 @@ function drawCal() {
 }
 drawRef();
 drawCal();
-for (const id of ['ing', 'fij', 'copt', 'aho', 'arr']) {
+for (const id of ['ing', 'fij', 'copt', 'aho', 'arr', 'sem', 'nsem']) {
   document.getElementById(id)!.addEventListener('input', updateCalculator);
 }
 updateCalculator();
