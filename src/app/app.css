@@ -173,7 +173,10 @@ label.etq { display: block; font-size: 13px; color: var(--tinta-2); margin: 8px 
 .apuntar-movil .concepto { font-size: 12px; }
 .apuntar-movil .grupo + .grupo { margin-top: 6px; }
 .apuntar-movil .teclado button { height: 42px; }
-.ok-flash { min-height: 0; }
+.valor-btn { border: 0; background: transparent; padding: 2px 6px; border-bottom: 2px dashed var(--borde); min-height: 44px; }
+.valor-btn.activo { border-bottom: 2px solid var(--acento); }
+.teclado-caja { display: flex; flex-direction: column; gap: 6px; }
+.teclado-cerrar { border: 0; background: transparent; color: var(--tinta-2); font-size: 13px; min-height: 36px; }
 
 /* ───── Ver ───── */
 .dia-btn { width: 100%; display: flex; justify-content: space-between; padding: 12px; border: 1px solid var(--borde); border-radius: 6px; background: var(--tarjeta); min-height: 44px; }

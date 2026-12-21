@@ -40,6 +40,7 @@ export function Apuntar({
   const [desc, setDesc] = useState('');
   const [verDesc, setVerDesc] = useState(false);
   const [mas, setMas] = useState(false);
+  const [tecladoAbierto, setTecladoAbierto] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -111,9 +112,11 @@ export function Apuntar({
           <button type="button" aria-label="Día siguiente" disabled={fecha >= hoy} onClick={() => setFecha(addDays(fecha, 1))}>›</button>
         </div>
         {teclado ? (
-          <span class="valor" aria-live="polite" aria-label={`Importe ${formatEuros(cents)}`}>
+          <button type="button" class={`valor valor-btn${tecladoAbierto ? ' activo' : ''}`} aria-expanded={tecladoAbierto}
+            aria-label={`Importe ${formatEuros(cents)}. ${tecladoAbierto ? 'Cerrar' : 'Abrir'} teclado`}
+            onClick={() => setTecladoAbierto(!tecladoAbierto)}>
             {formatEuros(cents).replace(' €', '')} <small>€</small>
-          </span>
+          </button>
         ) : (
           <label style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
             <span class="oculto-visual">Importe en euros</span>
@@ -135,7 +138,7 @@ export function Apuntar({
       </div>
 
       <div class="ap-medio">
-        <RejillaConceptos conceptos={conceptos} elegido={concepto} onElegir={(id) => { setConcepto(id); setAviso(null); if (!teclado) input.current?.focus(); }} />
+        <RejillaConceptos conceptos={conceptos} elegido={concepto} onElegir={(id) => { setConcepto(id); setAviso(null); setTecladoAbierto(false); if (!teclado) input.current?.focus(); }} />
         <div style={{ display: 'flex', gap: '6px', marginTop: '8px' }}>
           <button type="button" class="concepto mas" style={{ flex: 1 }} onClick={() => setMas(true)}>Más conceptos…</button>
           {!verDesc && <button type="button" class="concepto mas" style={{ flex: 1 }} onClick={() => setVerDesc(true)}>+ Descripción</button>}
@@ -148,11 +151,14 @@ export function Apuntar({
       </div>
 
       <div class="ap-abajo">
-      {teclado && (
-        <div class="teclado">
-          {TECLAS.map((k) => (
-            <button type="button" key={k} aria-label={k === '⌫' ? 'Borrar' : k} onClick={() => pulsar(k)}>{k}</button>
-          ))}
+      {teclado && tecladoAbierto && (
+        <div class="teclado-caja">
+          <button type="button" class="teclado-cerrar" onClick={() => setTecladoAbierto(false)}>Ocultar teclado ⌄</button>
+          <div class="teclado">
+            {TECLAS.map((k) => (
+              <button type="button" key={k} aria-label={k === '⌫' ? 'Borrar' : k} onClick={() => pulsar(k)}>{k}</button>
+            ))}
+          </div>
         </div>
       )}
 
