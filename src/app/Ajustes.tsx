@@ -22,8 +22,12 @@ export function Ajustes({ repo, ajustes, conceptos, srv }: { repo: Repo; ajustes
         <div class="lista">
           <button type="button" class="item" onClick={() => setVerConceptos(true)}><span>Conceptos</span><span>›</span></button>
           <div class="item">
-            <span>Idioma</span>
-            <span class="muted">Castellano (catalán en la iteración 5)</span>
+            <label for="idioma">Idioma</label>
+            <select id="idioma" class="campo" style={{ width: 'auto', padding: '6px 10px' }} value={ajustes.idioma}
+              onChange={(e) => repo.cambiarAjustes({ idioma: (e.target as HTMLSelectElement).value as TAjustes['idioma'] })}>
+              <option value="es">Castellano</option>
+              <option value="ca">Catalán</option>
+            </select>
           </div>
           <div class="item">
             <label for="apariencia">Apariencia</label>

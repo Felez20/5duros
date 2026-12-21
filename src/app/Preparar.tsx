@@ -122,7 +122,7 @@ function Fijos({ repo, mes, fijos, conceptos, redondeo, intenta }: { repo: Repo;
       <label style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px' }}>
         <input type="checkbox" checked={estimado} onChange={(e) => setEstimado((e.target as HTMLInputElement).checked)} /> Importe estimado (varía cada mes)
       </label>
-      <div class="muted" style={{ fontSize: '12px' }}>¿Falta un concepto? Añádelo en Ajustes › Conceptos › Gastos fijos. La previsión de imprevistos del año llegará en la iteración 5.</div>
+      <div class="muted" style={{ fontSize: '12px' }}>¿Falta un concepto? Añádelo en Ajustes › Conceptos › Gastos fijos.</div>
       <div class="fila" style={{ fontWeight: 600 }}><span>② Total gastos fijos</span><Euros c={fijos.reduce((a, f) => a + f.importe, 0)} redondeo={redondeo} /></div>
     </>
   );

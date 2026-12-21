@@ -18,6 +18,7 @@ import { Logo, Ventana } from './piezas';
 import { rangoCorto } from './textos';
 import { Ver } from './Ver';
 import { Informes } from './Informes';
+import { ponerIdioma } from './idioma';
 import { PantallaBloqueo, useBloqueada } from './Bloqueo';
 import { NuevaClave, PreguntaArranque } from './Cuenta';
 import { servicioNube, useNube } from './servicio';
@@ -80,6 +81,8 @@ export function App({ repo }: { repo: Repo }) {
     const dark = ap === 'oscuro' || (ap === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#1E1C1A' : '#F3EDE0');
   }, [ajustes?.apariencia]);
+
+  useEffect(() => { if (ajustes) ponerIdioma(ajustes.idioma); }, [ajustes?.idioma]);
 
   // Atajo de teclado en ordenador: «n» abre Apuntar.
   useEffect(() => {
