@@ -104,7 +104,7 @@ function Fijos({ repo, mes, fijos, conceptos, redondeo, intenta }: { repo: Repo;
       <div class="lista">
         {fijos.map((f) => (
           <div class="item" key={f.id}>
-            <span>{nombre(f.concepto_id)} {f.tipo === 'estimado' && <small class="muted">· estimado</small>}</span>
+            <span>{f.nombre ?? nombre(f.concepto_id)} {f.tipo === 'estimado' && <small class="muted">· estimado</small>}</span>
             <span style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
               <Euros c={f.importe} redondeo={redondeo} />
               <button type="button" class="chip-btn" aria-label="Quitar" onClick={() => intenta(() => repo.quitarLinea('fijos', f.id))}>✕</button>
@@ -176,6 +176,7 @@ function Opcion({ repo, mes, income, fixed, semanas, intenta }: { repo: Repo; me
 
 function Objetivos({ repo, mes, intenta }: { repo: Repo; mes: Mes; intenta: Intenta }) {
   const lista = (useLive(() => repo.db.objetivos.where('mes_id').equals(mes.id).toArray(), [mes.id]) ?? []).filter((o) => !o.borrado);
+  const metas = (useLive(() => repo.db.metas.where('anio').equals(mes.year).toArray(), [mes.year]) ?? []).filter((m) => !m.borrado && !m.hecha);
   const [obj, setObj] = useState('');
   const [pro, setPro] = useState('');
   const bloque = (tipo: 'objetivo' | 'promesa', val: string, set: (v: string) => void, titulo: string, ej: string) => {
@@ -204,6 +205,11 @@ function Objetivos({ repo, mes, intenta }: { repo: Repo; mes: Mes; intenta: Inte
   return (
     <>
       <div class="muted" style={{ fontSize: '13px' }}>Opcional. Hasta tres de cada. Al cerrar el mes te preguntará si los cumpliste.</div>
+      {metas.length > 0 && (
+        <div class="aviso" style={{ fontSize: '13px' }}>
+          <b>Tus metas del año:</b> {metas.map((m) => m.texto).join(' · ')}
+        </div>
+      )}
       {bloque('objetivo', obj, setObj, 'Objetivos', 'Por ejemplo: llevar comida de casa 3 días')}
       {bloque('promesa', pro, setPro, 'Promesas', 'Por ejemplo: no pedir comida a domicilio')}
     </>

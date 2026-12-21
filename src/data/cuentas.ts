@@ -2,15 +2,17 @@
  * Cuentas de cada mes a partir de lo guardado (DATA_MODEL: «guardado frente a
  * calculado»). Nada de esto se guarda, salvo la foto al cerrar (RN14).
  */
-import { kakeboMonth, previousMonthRef, type LocalDate } from '../core/calendar';
+import { kakeboMonth, kakeboYear, previousMonthRef, type LocalDate } from '../core/calendar';
 import { sum, type Cents } from '../core/money';
 import {
   carryoverToNextMonth,
+  categoryTotalsBetween,
   computeBudget,
   computeMonthResult,
   monthSavings,
   piggyBalance,
   type Budget,
+  type CategoryTotals,
   type DestinationPart,
   type Expense,
   type MonthResult,
@@ -128,4 +130,55 @@ export function ahorroAnual(d: Datos, year: number): Cents {
 export function mesDeFecha(d: Datos, fecha: LocalDate, monthOf: (f: LocalDate) => { year: number; month: number }): Mes | undefined {
   const r = monthOf(fecha);
   return d.meses.find((m) => m.id === mesId(r.year, r.month));
+}
+
+// ───── Año (F7.1 a F7.4) ─────
+
+export interface FilaAnual {
+  month: number;
+  id: MesId;
+  estado: 'sin_preparar' | 'borrador' | 'abierto' | 'cerrado';
+  income: Cents | null;
+  fixed: Cents | null;
+  available: Cents | null;
+  spent: Cents;
+  ahorro: Cents | null;
+}
+
+/** Los 12 meses de un año Kakebo con ①, ②, ④, ⑤ y el ahorro de los cerrados. */
+export function resumenAnual(d: Datos, year: number): FilaAnual[] {
+  const filas: FilaAnual[] = [];
+  for (let month = 1; month <= 12; month++) {
+    const id = mesId(year, month);
+    const km = kakeboMonth(year, month);
+    const mes = d.meses.find((m) => m.id === id && !m.borrado);
+    const b = presupuestoDe(d, id);
+    const spent = sum(d.expenses.filter((e) => e.date >= km.start && e.date <= km.end).map((e) => e.amount));
+    filas.push({
+      month, id,
+      estado: mes ? mes.estado : 'sin_preparar',
+      income: b ? b.income : null,
+      fixed: b ? b.fixed : null,
+      available: b ? b.available : null,
+      spent,
+      ahorro: mes?.estado === 'cerrado' ? ahorroDe(d, id) : null,
+    });
+  }
+  return filas;
+}
+
+/** Gasto del año por categoría, con todos los gastos de sus fechas (F7.3). */
+export function categoriasDelAnio(d: Datos, year: number): CategoryTotals {
+  const ky = kakeboYear(year);
+  return categoryTotalsBetween(d.expenses, ky.start, ky.end);
+}
+
+/** Gasto de un concepto vigilado mes a mes en un año (F6.2, RN11: no se suma a nada). */
+export function conceptoPorMes(d: Datos, year: number, concepto: string): Cents[] {
+  const r: Cents[] = [];
+  for (let month = 1; month <= 12; month++) {
+    const km = kakeboMonth(year, month);
+    r.push(sum(d.expenses.filter((e) => e.concept === concepto && e.date >= km.start && e.date <= km.end).map((e) => e.amount)));
+  }
+  return r;
 }

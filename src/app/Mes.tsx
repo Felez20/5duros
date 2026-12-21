@@ -164,7 +164,7 @@ export function MesPanel(p: Props & { fecha: LocalDate; onSemana: (f: LocalDate)
               const c = p.conceptos.get(f.concepto_id);
               return (
                 <div class="item" key={f.id}>
-                  <span>{c?.nombre ?? '—'} <small class="muted">{f.tipo === 'estimado' ? (f.real === null ? '· estimado' : `· real ${(f.real / 100).toFixed(2).replace('.', ',')} €`) : ''}</small></span>
+                  <span>{f.nombre ?? c?.nombre ?? '—'} <small class="muted">{f.tipo === 'estimado' ? (f.real === null ? '· estimado' : `· real ${(f.real / 100).toFixed(2).replace('.', ',')} €`) : ''}</small></span>
                   <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Euros c={-f.importe} redondeo={p.redondeo} />
                     {f.tipo === 'estimado' && mes.estado === 'abierto' && (
@@ -245,7 +245,7 @@ function FacturaReal({ p, fijoId, onCerrar }: { p: Props; fijoId: string; onCerr
   const dif = real - f.importe;
   return (
     <Ventana titulo="Factura real" onCerrar={onCerrar}>
-      <div>{p.conceptos.get(f.concepto_id)?.nombre}: estimado <Euros c={f.importe} /></div>
+      <div>{f.nombre ?? p.conceptos.get(f.concepto_id)?.nombre}: estimado <Euros c={f.importe} /></div>
       <input class="campo" inputMode="decimal" placeholder="Importe real" autoFocus value={texto} onInput={(e) => setTexto((e.target as HTMLInputElement).value)} aria-label="Importe real en euros" />
       {real > 0 && (
         <div class="aviso">

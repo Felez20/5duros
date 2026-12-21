@@ -197,3 +197,36 @@ describe('Durante el mes', () => {
     expect(fijosDe(d, '2027-02').some((f) => f.importe === e(412) && f.compra_id === c2.id)).toBe(true);
   });
 });
+
+describe('Plan del año (RN10)', () => {
+  it('un imprevisto previsto entra con su nombre en los gastos fijos del borrador de su mes', async () => {
+    await repo.guardarImprevisto({ anio: 2027, month: 2, concepto: 'Seguro del coche', importe: e(300) });
+    await eneroEjemplo();
+    await repo.confirmarMes('2027-01');
+    await repo.cerrarMes('2027-01', { reparto: [{ destination: 'ahorro', amount: e(673) }], evaluacion: { objetivos: null, promesas: null, ahorro: null }, reflexion: '', hoy: '2027-01-31' });
+    await repo.prepararMes(2027, 2);
+    const f = fijosDe(await repo.datos(), '2027-02').find((x) => x.nombre === 'Seguro del coche');
+    expect(f?.importe).toBe(e(300));
+    expect(f?.tipo).toBe('estimado');
+  });
+
+  it('si el mes ya está en preparación, el imprevisto entra al guardarlo y se va al borrarlo; no se copia al mes siguiente', async () => {
+    await repo.prepararMes(2027, 1);
+    await repo.guardarImprevisto({ anio: 2027, month: 1, concepto: 'Dentista', importe: e(90) });
+    let d = await repo.datos();
+    expect(fijosDe(d, '2027-01').map((x) => x.nombre)).toContain('Dentista');
+    const im = (await repo.db.imprevistos.toArray())[0];
+    await repo.guardarImprevisto({ id: im.id, anio: 2027, month: 1, concepto: 'Dentista', importe: e(120) });
+    d = await repo.datos();
+    expect(fijosDe(d, '2027-01').find((x) => x.nombre === 'Dentista')?.importe).toBe(e(120));
+    await repo.borrarImprevisto(im.id);
+    d = await repo.datos();
+    expect(fijosDe(d, '2027-01').some((x) => x.nombre === 'Dentista')).toBe(false);
+  });
+
+  it('firmar el compromiso pide nombre', async () => {
+    await expect(repo.firmarCompromiso(2027, ' ')).rejects.toThrow();
+    await repo.firmarCompromiso(2027, 'Miquel');
+    expect((await repo.anio(2027)).compromiso.firmado).not.toBeNull();
+  });
+});

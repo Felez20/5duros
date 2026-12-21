@@ -11,7 +11,7 @@
  */
 import type { KakeboDB, Synced } from './db';
 
-export const TABLAS = ['conceptos', 'gastos', 'meses', 'ingresos', 'fijos', 'objetivos', 'dias', 'notas', 'cierres', 'hucha', 'compras'] as const;
+export const TABLAS = ['conceptos', 'gastos', 'meses', 'ingresos', 'fijos', 'objetivos', 'dias', 'notas', 'cierres', 'hucha', 'compras', 'anios', 'metas', 'imprevistos'] as const;
 export type TablaSincro = (typeof TABLAS)[number];
 
 export interface Fila {

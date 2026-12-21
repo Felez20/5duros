@@ -4,7 +4,8 @@
  * días × categorías con el detalle de la celda elegida debajo.
  */
 import { useState } from 'preact/hooks';
-import { addDays, weekOfDate, type LocalDate } from '../core/calendar';
+import { addDays, kakeboMonth, weekOfDate, type LocalDate } from '../core/calendar';
+import { PlanAnio } from './Anio';
 import { CATEGORIES, type Category } from '../core/month';
 import { formatEuros } from '../core/money';
 import type { Concepto, Gasto } from '../data/db';
@@ -16,7 +17,7 @@ import type { Datos } from '../data/cuentas';
 import { MesPanel } from './Mes';
 import type { Expense } from '../core/month';
 
-type Periodo = 'dia' | 'semana' | 'mes';
+type Periodo = 'dia' | 'semana' | 'mes' | 'anio';
 
 export interface Props {
   gastos: Gasto[];
@@ -40,9 +41,12 @@ export function Ver(p: Props) {
   const mover = (dir: -1 | 1) => {
     if (periodo === 'dia') setFecha(addDays(fecha, dir));
     else if (periodo === 'semana') setFecha(addDays(fecha, 7 * dir));
-    else {
+    else if (periodo === 'mes') {
       const { month } = weekOfDate(fecha);
       setFecha(dir < 0 ? addDays(month.start, -1) : addDays(month.end, 1));
+    } else {
+      const y = weekOfDate(fecha).month.year + dir;
+      setFecha(kakeboMonth(y, 1).start);
     }
   };
   const { month, week } = weekOfDate(fecha);
@@ -51,7 +55,7 @@ export function Ver(p: Props) {
       ? capital(diaCorto(fecha)) + (fecha === p.hoy ? ' (hoy)' : '')
       : periodo === 'semana'
         ? `Semana ${week.index} · ${rangoCorto(week.start, week.end)}`
-        : `${capital(MESES[month.month - 1])} ${month.year}`;
+        : periodo === 'mes' ? `${capital(MESES[month.month - 1])} ${month.year}` : `Año ${month.year}`;
 
   return (
     <div class="col">
@@ -64,16 +68,18 @@ export function Ver(p: Props) {
             <button type="button" class="chip-btn" style={{ marginLeft: '4px' }} onClick={() => setFecha(p.hoy)}>Hoy</button>
           )}
         </div>
-        <div class="seg" role="group" aria-label="Periodo" style={{ minWidth: p.ancha ? '280px' : '100%' }}>
-          {(['dia', 'semana', 'mes'] as Periodo[]).map((k) => (
+        <div class="seg" role="group" aria-label="Periodo" style={{ minWidth: p.ancha ? '340px' : '100%' }}>
+          {(['dia', 'semana', 'mes', 'anio'] as Periodo[]).map((k) => (
             <button type="button" key={k} aria-pressed={periodo === k} onClick={() => setPeriodo(k)}>
-              {k === 'dia' ? 'Día' : k === 'semana' ? 'Semana' : 'Mes'}
+              {k === 'dia' ? 'Día' : k === 'semana' ? 'Semana' : k === 'mes' ? 'Mes' : 'Año'}
             </button>
           ))}
         </div>
       </div>
       {periodo === 'dia' && <Dia {...p} fecha={fecha} />}
       {periodo === 'semana' && (p.ancha ? <SemanaAncha {...p} fecha={fecha} /> : <SemanaMovil {...p} fecha={fecha} />)}
+      {periodo === 'anio' && <PlanAnio repo={p.repo} datos={p.datos} year={month.year} redondeo={p.redondeo} ancha={p.ancha}
+        onMes={(m) => { setFecha(kakeboMonth(month.year, m).start); setPeriodo('mes'); }} />}
       {periodo === 'mes' && <MesPanel {...p} fecha={fecha} onSemana={(f) => { setFecha(f); setPeriodo('semana'); }} />}
     </div>
   );

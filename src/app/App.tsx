@@ -17,6 +17,7 @@ import { EditarGasto } from './EditarGasto';
 import { Logo, Ventana } from './piezas';
 import { rangoCorto } from './textos';
 import { Ver } from './Ver';
+import { Informes } from './Informes';
 import { PantallaBloqueo, useBloqueada } from './Bloqueo';
 import { NuevaClave, PreguntaArranque } from './Cuenta';
 import { servicioNube, useNube } from './servicio';
@@ -122,12 +123,7 @@ export function App({ repo }: { repo: Repo }) {
     tab === 'apuntar' && !ancha ? apuntar
       : tab === 'ver' || tab === 'apuntar' ? ver
         : tab === 'ajustes' ? <Ajustes repo={repo} ajustes={ajustes} conceptos={conceptos} srv={srv} />
-          : (
-            <div class="col">
-              <h1 class="titulo">Informes</h1>
-              <div class="tarjeta pad muted">Balance del mes, conceptos vigilados, recuento anual y exportación llegan en las iteraciones 3 y 5.</div>
-            </div>
-          );
+          : <Informes repo={repo} datos={datos} conceptos={conceptos} gastos={gastos} hoy={hoy} redondeo={ajustes.redondeo} ancha={ancha} />;
 
   if (bloqueada) return <PantallaBloqueo onAbrir={abrir} conClave={nube.sesion ? (c) => srv.comprobarClave(c) : null} />;
 

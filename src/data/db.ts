@@ -77,6 +77,32 @@ export interface GastoFijo extends Synced {
   /** Gasto del diario creado por una factura mayor (RN15) */
   gasto_diferencia_id: string | null;
   compra_id: string | null;
+  /** Previsión de imprevistos de la que viene (RN10); su nombre se muestra en lugar del concepto */
+  imprevisto_id?: string | null;
+  nombre?: string | null;
+}
+
+/** Año Kakebo (F1.1, F7.5): compromiso firmado y cuestionario final. */
+export interface Anio extends Synced {
+  year: number;
+  compromiso: { nombre: string; firmado: string | null };
+  cuestionario: { respuestas: Record<string, string>; terminado: string | null };
+}
+
+/** Meta del año a corto o medio plazo (F1.3). */
+export interface Meta extends Synced {
+  anio: number;
+  texto: string;
+  plazo: 'corto' | 'medio';
+  hecha: boolean;
+}
+
+/** Previsión de un gasto excepcional en un mes del año (F1.2, RN10). */
+export interface Imprevisto extends Synced {
+  anio: number;
+  month: number;
+  concepto: string;
+  importe: Cents;
 }
 
 export interface ObjetivoPromesa extends Synced {
@@ -162,6 +188,9 @@ export class KakeboDB extends Dexie {
   cierres!: Table<Cierre, string>;
   hucha!: Table<MovimientoHucha, string>;
   compras!: Table<CompraCredito, string>;
+  anios!: Table<Anio, string>;
+  metas!: Table<Meta, string>;
+  imprevistos!: Table<Imprevisto, string>;
 
   constructor(name = '5duros') {
     super(name);
@@ -180,6 +209,11 @@ export class KakeboDB extends Dexie {
       cierres: 'id, mes_id',
       hucha: 'id, mes_id',
       compras: 'id, estado',
+    });
+    this.version(3).stores({
+      anios: 'id',
+      metas: 'id, anio',
+      imprevistos: 'id, anio',
     });
   }
 }

@@ -15,7 +15,7 @@ import {
   type DestinationPart,
 } from '../core/month';
 import { kakeboMonth, monthOfDate, type LocalDate } from '../core/calendar';
-import type { Cents } from '../core/money';
+import { assertPositive, type Cents } from '../core/money';
 import {
   ahorroDe,
   arrastreDesde,
@@ -37,6 +37,8 @@ import {
   newId,
   nowIso,
   type Ajustes,
+  type Anio,
+  type Imprevisto,
   type ConceptScope,
   type Concepto,
   type Gasto,
@@ -58,6 +60,7 @@ function base(): Synced {
 export const CONCEPTO_DIFERENCIA = 'Diferencia de factura';
 export const CONCEPTO_CREDITO = 'Créditos y deudas';
 export const CONCEPTO_CARGO = 'Cargo de tarjeta';
+export const CONCEPTO_IMPREVISTOS = 'Imprevistos previstos';
 
 export const AJUSTES_INICIALES: Ajustes = {
   id: 'dispositivo',
@@ -121,6 +124,11 @@ export class Repo {
   }
 
   /** Un concepto oculto deja de ofrecerse pero conserva su historial (RN3). */
+  /** Seguimiento de conceptos (F6.1): sin límite; no cambia ningún total (RN11). */
+  async vigilarConcepto(id: string, vigilado: boolean): Promise<void> {
+    await this.db.conceptos.update(id, { vigilado, modificado: nowIso() });
+  }
+
   async ocultarConcepto(id: string, oculto: boolean): Promise<void> {
     await this.db.conceptos.update(id, { oculto, modificado: nowIso() });
   }
@@ -241,7 +249,7 @@ export class Repo {
         for (const i of ingresosNormales(d, prevId)) {
           await this.db.ingresos.add({ ...base(), mes_id: id, fecha: km.start, concepto: i.concepto, importe: i.importe, origen: 'normal', destino: null });
         }
-        for (const f of fijosDe(d, prevId).filter((f) => !f.compra_id)) {
+        for (const f of fijosDe(d, prevId).filter((f) => !f.compra_id && !f.imprevisto_id)) {
           await this.db.fijos.add({ ...base(), mes_id: id, concepto_id: f.concepto_id, importe: f.importe, tipo: f.tipo, real: null, gasto_diferencia_id: null, compra_id: null });
         }
       }
@@ -253,6 +261,10 @@ export class Repo {
     // Cargos de tarjeta enviados a gastos fijos de este mes (F4.2)
     for (const c of await this.db.compras.toArray()) {
       if (!c.borrado && c.resolucion === 'fijo' && c.mes_destino === id) await this.anadirFijoDeCompra(id, c.id, c.importe + c.interes, c.concepto);
+    }
+    // Imprevistos previstos para este mes (RN10)
+    for (const im of await this.db.imprevistos.where('anio').equals(year).toArray()) {
+      if (!im.borrado && im.month === month) await this.ponerImprevistoEnMes(im);
     }
     return mes;
   }
@@ -504,6 +516,81 @@ export class Repo {
     await this.init();
   }
 
+  // ───── Plan del año (F1.1 a F1.3, RN10) ─────
+
+  async anio(year: number): Promise<Anio> {
+    const id = String(year);
+    const a = await this.db.anios.get(id);
+    if (a) return a;
+    const nuevo: Anio = { ...base(), id, year, compromiso: { nombre: '', firmado: null }, cuestionario: { respuestas: {}, terminado: null } };
+    await this.db.anios.put(nuevo);
+    return nuevo;
+  }
+
+  async firmarCompromiso(year: number, nombre: string): Promise<void> {
+    if (!nombre.trim()) throw new RuleError('F1.1', 'escribe tu nombre para firmar');
+    const a = await this.anio(year);
+    await this.db.anios.put({ ...a, compromiso: { nombre: nombre.trim(), firmado: nowIso() }, modificado: nowIso() });
+  }
+
+  async guardarCuestionario(year: number, respuestas: Record<string, string>, terminar: boolean): Promise<void> {
+    const a = await this.anio(year);
+    await this.db.anios.put({ ...a, cuestionario: { respuestas, terminado: terminar ? nowIso() : a.cuestionario.terminado }, modificado: nowIso() });
+  }
+
+  async guardarMeta(anio: number, texto: string, plazo: 'corto' | 'medio'): Promise<void> {
+    if (!texto.trim()) throw new RuleError('F1.3', 'escribe la meta');
+    await this.db.metas.add({ ...base(), anio, texto: texto.trim(), plazo, hecha: false });
+  }
+
+  async marcarMeta(id: string, hecha: boolean): Promise<void> {
+    await this.db.metas.update(id, { hecha, modificado: nowIso() });
+  }
+
+  async borrarMeta(id: string): Promise<void> {
+    await this.db.metas.update(id, { borrado: true, modificado: nowIso() });
+  }
+
+  /** Guardar o cambiar una previsión de imprevisto. Si su mes está en preparación, entra ya en sus gastos fijos (RN10). */
+  async guardarImprevisto(im: { id?: string; anio: number; month: number; concepto: string; importe: Cents }): Promise<void> {
+    if (!im.concepto.trim()) throw new RuleError('F1.2', 'falta el concepto');
+    assertPositive(im.importe);
+    if (im.month < 1 || im.month > 12) throw new RuleError('F1.2', 'mes no válido');
+    const antes = im.id ? await this.db.imprevistos.get(im.id) : undefined;
+    const fila: Imprevisto = antes
+      ? { ...antes, month: im.month, concepto: im.concepto.trim(), importe: im.importe, modificado: nowIso() }
+      : { ...base(), anio: im.anio, month: im.month, concepto: im.concepto.trim(), importe: im.importe };
+    await this.db.imprevistos.put(fila);
+    if (antes && antes.month !== fila.month) await this.quitarImprevistoDeMes(antes);
+    await this.ponerImprevistoEnMes(fila);
+  }
+
+  async borrarImprevisto(id: string): Promise<void> {
+    const im = await this.db.imprevistos.get(id);
+    if (!im) return;
+    await this.db.imprevistos.update(id, { borrado: true, modificado: nowIso() });
+    await this.quitarImprevistoDeMes(im);
+  }
+
+  private async ponerImprevistoEnMes(im: Imprevisto): Promise<void> {
+    const id = mesId(im.anio, im.month);
+    const m = await this.db.meses.get(id);
+    if (!m || m.borrado || m.estado !== 'borrador') return; // solo entra en borradores; un mes abierto no cambia (RN5)
+    const conceptoId = await this.conceptoSistema(CONCEPTO_IMPREVISTOS, 'fijo');
+    const ya = (await this.db.fijos.where('mes_id').equals(id).toArray()).find((f) => f.imprevisto_id === im.id && !f.borrado);
+    if (ya) await this.db.fijos.update(ya.id, { importe: im.importe, nombre: im.concepto, modificado: nowIso() });
+    else await this.db.fijos.add({ ...base(), mes_id: id, concepto_id: conceptoId, importe: im.importe, tipo: 'estimado', real: null, gasto_diferencia_id: null, compra_id: null, imprevisto_id: im.id, nombre: im.concepto });
+  }
+
+  private async quitarImprevistoDeMes(im: Imprevisto): Promise<void> {
+    const id = mesId(im.anio, im.month);
+    const m = await this.db.meses.get(id);
+    if (!m || m.estado !== 'borrador') return;
+    for (const f of await this.db.fijos.where('mes_id').equals(id).toArray()) {
+      if (f.imprevisto_id === im.id && !f.borrado) await this.db.fijos.update(f.id, { borrado: true, modificado: nowIso() });
+    }
+  }
+
   // ───── Copia completa (F9.5, RNF6) ─────
 
   /** Todos los datos (menos los ajustes del dispositivo) en un fichero JSON abierto. */
@@ -547,5 +634,5 @@ export function useLive<T>(query: () => Promise<T>, deps: unknown[] = []): T | u
 
 }
 
-export const TABLAS_COPIA = ['conceptos', 'gastos', 'meses', 'ingresos', 'fijos', 'objetivos', 'dias', 'notas', 'cierres', 'hucha', 'compras'] as const;
+export const TABLAS_COPIA = ['conceptos', 'gastos', 'meses', 'ingresos', 'fijos', 'objetivos', 'dias', 'notas', 'cierres', 'hucha', 'compras', 'anios', 'metas', 'imprevistos'] as const;
 export interface CopiaCompleta { app: '5duros'; version: 1; fecha: string; tablas: Record<string, unknown[]> }
