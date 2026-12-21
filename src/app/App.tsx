@@ -7,6 +7,10 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { firstUsableMonth, formatDate, todayInMadrid, type LocalDate } from '../core/calendar';
 import type { Gasto } from '../data/db';
 import { Repo, useLive } from '../data/repo';
+import { presupuestoDe, salidasHucha } from '../data/cuentas';
+import { mesId } from '../data/db';
+import { monthOfDate } from '../core/calendar';
+import type { PresuFn } from './vista';
 import { Apuntar } from './Apuntar';
 import { Ajustes } from './Ajustes';
 import { EditarGasto } from './EditarGasto';
@@ -53,6 +57,7 @@ export function App({ repo }: { repo: Repo }) {
   const conceptos = useLive(() => repo.conceptos());
   const gastos = useLive(() => repo.gastos());
   const ajustes = useLive(() => repo.ajustes());
+  const datos = useLive(() => repo.datos());
 
   useEffect(() => {
     const ap = ajustes?.apariencia ?? 'auto';
@@ -76,11 +81,16 @@ export function App({ repo }: { repo: Repo }) {
   const mapa = useMemo(() => new Map((conceptos ?? []).map((c) => [c.id, c])), [conceptos]);
   const expenses = useMemo(() => toExpenses(gastos ?? [], mapa), [gastos, mapa]);
 
-  if (!conceptos || !gastos || !ajustes) {
+  if (!conceptos || !gastos || !ajustes || !datos) {
     return <div class="shell" style={{ alignItems: 'center', justifyContent: 'center' }}><Logo size={36} /></div>;
   }
 
-  const presupuesto = ajustes.presupuestoPrueba;
+  const presupuesto: PresuFn = (f) => {
+    const m = monthOfDate(f);
+    const id = mesId(m.year, m.month);
+    const b = presupuestoDe(datos, id);
+    return b ? { base: b.available - b.fromPiggy, salidas: salidasHucha(datos, id) } : null;
+  };
   const monedero = (f: LocalDate) => vistaSemana(expenses, f, presupuesto).monedero;
   const inicio = firstUsableMonth(hoy).start;
   const puedeApuntar = (f: LocalDate) =>
@@ -92,7 +102,8 @@ export function App({ repo }: { repo: Repo }) {
   );
   const ver = (
     <Ver gastos={gastos} expenses={expenses} conceptos={mapa} hoy={hoy} presupuesto={presupuesto}
-      redondeo={ajustes.redondeo} ancha={ancha} onEditar={setEditando} />
+      redondeo={ajustes.redondeo} ancha={ancha} onEditar={setEditando}
+      repo={repo} datos={datos} modoPrueba={ajustes.modoPrueba} conceptosLista={conceptos} />
   );
   const cuerpo =
     tab === 'apuntar' && !ancha ? apuntar

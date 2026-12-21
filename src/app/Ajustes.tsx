@@ -1,6 +1,5 @@
-/** Ajustes básicos (F10.1, F10.3, F10.5) y herramientas de prueba de la iteración 2. */
+/** Ajustes básicos (F10.1, F10.3, F10.5) y herramientas de prueba. */
 import { useState } from 'preact/hooks';
-import { formatEuros, parseEuros } from '../core/money';
 import type { Ajustes as TAjustes, ConceptScope, Concepto } from '../data/db';
 import type { Repo } from '../data/repo';
 import { AMBITO } from './textos';
@@ -8,19 +7,8 @@ import { Ventana } from './piezas';
 
 export function Ajustes({ repo, ajustes, conceptos }: { repo: Repo; ajustes: TAjustes; conceptos: Concepto[] }) {
   const [verConceptos, setVerConceptos] = useState(false);
-  const [presu, setPresu] = useState(ajustes.presupuestoPrueba === null ? '' : formatEuros(ajustes.presupuestoPrueba).replace(' €', ''));
   const [confirmarBorrado, setConfirmarBorrado] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
-
-  const guardarPresu = async () => {
-    try {
-      const v = presu.trim() ? parseEuros(presu) : null;
-      await repo.cambiarAjustes({ presupuestoPrueba: v });
-      setMsg(v === null ? 'Presupuesto de prueba quitado.' : `Presupuesto de prueba: ${formatEuros(v)}.`);
-    } catch {
-      setMsg('Importe no válido.');
-    }
-  };
 
   return (
     <div class="col">
@@ -52,26 +40,18 @@ export function Ajustes({ repo, ajustes, conceptos }: { repo: Repo; ajustes: TAj
 
       <h2 class="titulo" style={{ fontSize: '16px' }}>Solo para probar esta versión</h2>
       <div class="tarjeta pad" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        <div class="muted" style={{ fontSize: '13px' }}>
-          Preparar el mes llega en la iteración 3. Mientras, puedes poner un presupuesto ④ provisional para ver cómo baja el monedero.
-        </div>
-        <div style={{ display: 'flex', gap: '8px' }}>
-          <input class="campo" inputMode="decimal" placeholder="④ por ejemplo 880" value={presu} aria-label="Presupuesto de prueba en euros"
-            onInput={(e) => setPresu((e.target as HTMLInputElement).value)} onKeyDown={(e) => e.key === 'Enter' && guardarPresu()} />
-          <button type="button" class="btn sec" onClick={guardarPresu}>Aplicar</button>
-        </div>
         <label class="item" style={{ padding: '4px 0' }}>
-          <span>Permitir apuntar antes del primer lunes <small class="muted" style={{ display: 'block' }}>La regla real empieza el 4 de enero de 2027</small></span>
+          <span>Modo prueba <small class="muted" style={{ display: 'block' }}>Deja apuntar antes del 4 de enero de 2027 y cerrar un mes antes de que termine</small></span>
           <input type="checkbox" checked={ajustes.modoPrueba} style={{ width: '22px', height: '22px' }}
             onChange={(e) => repo.cambiarAjustes({ modoPrueba: (e.target as HTMLInputElement).checked })} />
         </label>
         {confirmarBorrado ? (
           <div class="aviso" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-            <span>¿Borrar todos los gastos y conceptos de este dispositivo?</span>
+            <span>¿Borrar todos los datos de este dispositivo (meses, gastos, conceptos, hucha)?</span>
             <span style={{ display: 'flex', gap: '8px' }}>
               <button type="button" class="chip-btn" onClick={() => setConfirmarBorrado(false)}>No</button>
               <button type="button" class="btn peligro" style={{ minHeight: '36px' }}
-                onClick={async () => { await repo.borrarTodo(); setConfirmarBorrado(false); setPresu(''); setMsg('Datos de prueba borrados.'); }}>Sí, borrar</button>
+                onClick={async () => { await repo.borrarTodo(); setConfirmarBorrado(false); setMsg('Datos de prueba borrados.'); }}>Sí, borrar</button>
             </span>
           </div>
         ) : (

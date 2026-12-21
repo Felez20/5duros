@@ -15,7 +15,113 @@ import { AMBITO } from './textos';
 const TECLAS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', '⌫'];
 const MAX = 99_999_99;
 
-export function Apuntar({
+type Modo = 'gasto' | 'credito' | 'ingreso';
+
+interface ApuntarProps {
+  repo: Repo;
+  conceptos: Concepto[];
+  hoy: LocalDate;
+  monedero: (fecha: LocalDate) => Monedero;
+  redondeo: boolean;
+  teclado: boolean;
+  puedeApuntar: (fecha: LocalDate) => string | null;
+}
+
+export function Apuntar(p: ApuntarProps) {
+  const [modo, setModo] = useState<Modo>('gasto');
+  const selector = (
+    <div class="seg" role="group" aria-label="Qué apuntar">
+      {([['gasto', 'Gasto'], ['credito', 'Crédito'], ['ingreso', 'Ingreso']] as const).map(([k, n]) => (
+        <button type="button" key={k} aria-pressed={modo === k} onClick={() => setModo(k)}>{n}</button>
+      ))}
+    </div>
+  );
+  if (modo === 'gasto') return <ApuntarGasto {...p} selector={selector} />;
+  return (
+    <div class="col" style={{ gap: '10px', overflowY: 'auto', padding: p.teclado ? '12px 14px' : undefined }}>
+      {selector}
+      {modo === 'credito' ? <ApuntarCredito {...p} /> : <ApuntarIngreso {...p} />}
+    </div>
+  );
+}
+
+function leerImporte(t: string): Cents {
+  try { return t.trim() ? parseEuros(t) : 0; } catch { return 0; }
+}
+
+function ApuntarCredito({ repo, hoy, puedeApuntar }: ApuntarProps) {
+  const [fecha, setFecha] = useState<LocalDate>(hoy);
+  const [tarjeta, setTarjeta] = useState('');
+  const [concepto, setConcepto] = useState('');
+  const [cargo, setCargo] = useState<LocalDate>(addDays(hoy, 30));
+  const [imp, setImp] = useState('');
+  const [int, setInt] = useState('');
+  const [msg, setMsg] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const importe = leerImporte(imp);
+  const guardar = async () => {
+    const bloqueo = puedeApuntar(fecha);
+    if (bloqueo) { setError(bloqueo); return; }
+    try {
+      await repo.apuntarCompra({ fecha, tarjeta: tarjeta.trim() || 'Tarjeta', concepto: concepto.trim(), diaCargo: cargo, interes: leerImporte(int), importe });
+      setMsg('Compra apuntada ✓ La verás en Ver › Mes hasta que decidas cómo pagarla.');
+      setConcepto(''); setImp(''); setInt(''); setError(null);
+    } catch (e) { setError((e as Error).message); setMsg(null); }
+  };
+  return (
+    <>
+      <div class="muted" style={{ fontSize: '13px' }}>Compra con tarjeta de crédito: no resta del monedero hasta que decidas si la pagas como gasto del mes o como gasto fijo del mes del cargo.</div>
+      <label class="etq">Concepto<input class="campo" value={concepto} placeholder="Por ejemplo: lavadora" onInput={(e) => setConcepto((e.target as HTMLInputElement).value)} /></label>
+      <label class="etq">Importe<input class="campo" inputMode="decimal" value={imp} placeholder="0,00" onInput={(e) => setImp((e.target as HTMLInputElement).value)} /></label>
+      <label class="etq">Tarjeta<input class="campo" value={tarjeta} placeholder="Por ejemplo: Visa" onInput={(e) => setTarjeta((e.target as HTMLInputElement).value)} /></label>
+      <div style={{ display: 'flex', gap: '8px' }}>
+        <label class="etq" style={{ flex: 1 }}>Fecha de compra<input class="campo" type="date" value={fecha} max={hoy} onInput={(e) => setFecha((e.target as HTMLInputElement).value as LocalDate)} /></label>
+        <label class="etq" style={{ flex: 1 }}>Día del cargo<input class="campo" type="date" value={cargo} onInput={(e) => setCargo((e.target as HTMLInputElement).value as LocalDate)} /></label>
+      </div>
+      <label class="etq">Intereses (si los hay)<input class="campo" inputMode="decimal" value={int} placeholder="0,00" onInput={(e) => setInt((e.target as HTMLInputElement).value)} /></label>
+      {error && <div class="aviso" role="alert">{error}</div>}
+      {msg && <div class="aviso">{msg}</div>}
+      <button type="button" class="btn" disabled={!concepto.trim() || importe <= 0 || !fecha || !cargo} onClick={guardar}>Apuntar compra a crédito</button>
+    </>
+  );
+}
+
+const DESTINOS = [['mes_siguiente', 'Para el mes siguiente'], ['hucha', 'A la hucha'], ['ahorro', 'Directo al ahorro']] as const;
+
+function ApuntarIngreso({ repo, hoy, puedeApuntar }: ApuntarProps) {
+  const [fecha, setFecha] = useState<LocalDate>(hoy);
+  const [concepto, setConcepto] = useState('');
+  const [imp, setImp] = useState('');
+  const [destino, setDestino] = useState<(typeof DESTINOS)[number][0]>('mes_siguiente');
+  const [msg, setMsg] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const importe = leerImporte(imp);
+  const guardar = async () => {
+    const bloqueo = puedeApuntar(fecha);
+    if (bloqueo) { setError(bloqueo); return; }
+    try {
+      await repo.apuntarIngresoInesperado({ fecha, concepto: concepto.trim(), importe, destino });
+      setMsg('Ingreso apuntado ✓');
+      setConcepto(''); setImp(''); setError(null);
+    } catch (e) { setError((e as Error).message); setMsg(null); }
+  };
+  return (
+    <>
+      <div class="muted" style={{ fontSize: '13px' }}>Un ingreso que no esperabas (un regalo, una devolución…). No cambia el presupuesto de este mes: decide adónde va.</div>
+      <label class="etq">Concepto<input class="campo" value={concepto} placeholder="Por ejemplo: devolución de Hacienda" onInput={(e) => setConcepto((e.target as HTMLInputElement).value)} /></label>
+      <label class="etq">Importe<input class="campo" inputMode="decimal" value={imp} placeholder="0,00" onInput={(e) => setImp((e.target as HTMLInputElement).value)} /></label>
+      <label class="etq">Fecha<input class="campo" type="date" value={fecha} max={hoy} onInput={(e) => setFecha((e.target as HTMLInputElement).value as LocalDate)} /></label>
+      <div class="seg" role="group" aria-label="Destino">
+        {DESTINOS.map(([k, n]) => <button type="button" key={k} aria-pressed={destino === k} onClick={() => setDestino(k)} style={{ fontSize: '12px' }}>{n}</button>)}
+      </div>
+      {error && <div class="aviso" role="alert">{error}</div>}
+      {msg && <div class="aviso">{msg}</div>}
+      <button type="button" class="btn" disabled={!concepto.trim() || importe <= 0 || !fecha} onClick={guardar}>Apuntar ingreso</button>
+    </>
+  );
+}
+
+function ApuntarGasto({
   repo,
   conceptos,
   hoy,
@@ -23,7 +129,9 @@ export function Apuntar({
   redondeo,
   teclado,
   puedeApuntar,
+  selector,
 }: {
+  selector: preact.JSX.Element;
   repo: Repo;
   conceptos: Concepto[];
   hoy: LocalDate;
@@ -90,11 +198,7 @@ export function Apuntar({
   return (
     <div class={teclado ? 'apuntar-movil' : 'col'} style={teclado ? undefined : { gap: '10px' }}>
       <div class="ap-arriba">
-      <div class="seg" role="group" aria-label="Qué apuntar">
-        <button type="button" aria-pressed="true">Gasto</button>
-        <button type="button" disabled title="Llega en la iteración 3">Crédito</button>
-        <button type="button" disabled title="Llega en la iteración 3">Ingreso</button>
-      </div>
+      {selector}
 
       <div class="fila">
         <span class="muted" style={{ fontSize: '13px' }}>Monedero de la semana</span>

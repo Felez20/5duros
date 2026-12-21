@@ -1,0 +1,131 @@
+/**
+ * Cuentas de cada mes a partir de lo guardado (DATA_MODEL: «guardado frente a
+ * calculado»). Nada de esto se guarda, salvo la foto al cerrar (RN14).
+ */
+import { kakeboMonth, previousMonthRef, type LocalDate } from '../core/calendar';
+import { sum, type Cents } from '../core/money';
+import {
+  carryoverToNextMonth,
+  computeBudget,
+  computeMonthResult,
+  monthSavings,
+  piggyBalance,
+  type Budget,
+  type DestinationPart,
+  type Expense,
+  type MonthResult,
+  type PiggyWithdrawal,
+} from '../core/month';
+import { mesId, type Cierre, type GastoFijo, type Ingreso, type Mes, type MesId, type MovimientoHucha } from './db';
+
+export interface Datos {
+  meses: Mes[];
+  ingresos: Ingreso[];
+  fijos: GastoFijo[];
+  cierres: Cierre[];
+  hucha: MovimientoHucha[];
+  expenses: Expense[];
+}
+
+export function refDeMes(id: MesId): { year: number; month: number } {
+  const [y, m] = id.split('-').map(Number);
+  return { year: y, month: m };
+}
+
+export function mesAnterior(id: MesId): MesId {
+  const p = previousMonthRef(refDeMes(id));
+  return mesId(p.year, p.month);
+}
+
+export function mesSiguiente(id: MesId): MesId {
+  const { year, month } = refDeMes(id);
+  return month === 12 ? mesId(year + 1, 1) : mesId(year, month + 1);
+}
+
+export const ingresosNormales = (d: Datos, id: MesId) =>
+  d.ingresos.filter((i) => i.mes_id === id && !i.borrado && i.origen === 'normal');
+export const fijosDe = (d: Datos, id: MesId) => d.fijos.filter((f) => f.mes_id === id && !f.borrado);
+export const cierreDe = (d: Datos, id: MesId) => d.cierres.find((c) => c.mes_id === id && !c.borrado && c.confirmado);
+
+export function salidasHucha(d: Datos, id: MesId): PiggyWithdrawal[] {
+  return d.hucha
+    .filter((h) => !h.borrado && h.mes_id === id && h.origen === 'salida')
+    .map((h) => ({ date: h.fecha, amount: -h.importe }));
+}
+
+/** Presupuesto del mes, o null si aún no está confirmado (RN5). */
+export function presupuestoDe(d: Datos, id: MesId): Budget | null {
+  const mes = d.meses.find((m) => m.id === id && !m.borrado);
+  if (!mes || mes.estado === 'borrador') return null;
+  return budgetDeBorrador(d, mes);
+}
+
+/** Cálculo de ①, ②, ③ y ④ con lo que haya en el borrador (lanza si la opción no es válida). */
+export function budgetDeBorrador(d: Datos, mes: Mes): Budget {
+  const km = kakeboMonth(mes.year, mes.month);
+  return computeBudget({
+    incomes: ingresosNormales(d, mes.id).map((i) => i.importe),
+    fixedExpenses: fijosDe(d, mes.id).map((f) => f.importe),
+    option: mes.opcion,
+    plannedSaving: mes.ahorroPrevio ?? undefined,
+    weeklyPlan: mes.gastoSemanal ?? undefined,
+    weeks: km.weeks.length,
+    carryover: mes.arrastre,
+    piggyWithdrawals: salidasHucha(d, mes.id).map((p) => p.amount),
+  });
+}
+
+export function resultadoDe(d: Datos, id: MesId): MonthResult | null {
+  const b = presupuestoDe(d, id);
+  if (!b) return null;
+  const { year, month } = refDeMes(id);
+  const km = kakeboMonth(year, month);
+  const delMes = d.expenses.filter((e) => e.date >= km.start && e.date <= km.end);
+  return computeMonthResult(km, b, delMes, salidasHucha(d, id));
+}
+
+export function ahorroFacturas(d: Datos, id: MesId): Cents[] {
+  return fijosDe(d, id)
+    .filter((f) => f.real !== null && f.real < f.importe)
+    .map((f) => f.importe - (f.real as Cents));
+}
+
+export function inesperadosAlAhorro(d: Datos, id: MesId): Cents[] {
+  return d.ingresos
+    .filter((i) => !i.borrado && i.mes_id === id && i.origen === 'inesperado' && i.destino === 'ahorro')
+    .map((i) => i.importe);
+}
+
+/** Ahorro del mes según BUSINESS_RULES, con el reparto que se indique (o el del cierre). */
+export function ahorroDe(d: Datos, id: MesId, reparto?: DestinationPart[]): Cents {
+  const mes = d.meses.find((m) => m.id === id);
+  if (!mes || mes.estado === 'borrador') return 0;
+  const b = presupuestoDe(d, id)!;
+  const cierre = cierreDe(d, id);
+  return monthSavings({
+    option: mes.opcion,
+    plannedSaving: b.plannedSaving,
+    distribution: reparto ?? ((cierre?.reparto ?? []) as DestinationPart[]),
+    billSavings: ahorroFacturas(d, id),
+    unexpectedToSavings: inesperadosAlAhorro(d, id),
+  });
+}
+
+export function arrastreDesde(d: Datos, idAnterior: MesId): Cents {
+  const c = cierreDe(d, idAnterior);
+  return c ? carryoverToNextMonth(c.reparto as DestinationPart[]) : 0;
+}
+
+export function saldoHucha(d: Datos): Cents {
+  return piggyBalance(d.hucha.filter((h) => !h.borrado).map((h) => ({ amount: h.importe })));
+}
+
+/** Ahorro acumulado de los meses cerrados de un año Kakebo (F7.4, sin meta). */
+export function ahorroAnual(d: Datos, year: number): Cents {
+  return sum(d.meses.filter((m) => m.year === year && m.estado === 'cerrado').map((m) => ahorroDe(d, m.id)));
+}
+
+export function mesDeFecha(d: Datos, fecha: LocalDate, monthOf: (f: LocalDate) => { year: number; month: number }): Mes | undefined {
+  const r = monthOf(fecha);
+  return d.meses.find((m) => m.id === mesId(r.year, r.month));
+}

@@ -10,20 +10,27 @@ import { formatEuros } from '../core/money';
 import type { Concepto, Gasto } from '../data/db';
 import { CATEGORIA, DIAS_CORTOS, MESES, capital, diaCorto, rangoCorto } from './textos';
 import { Euros, Marca, catColor } from './piezas';
-import { maxCategoria, vistaMes, vistaSemana } from './vista';
+import { maxCategoria, vistaMes, vistaSemana, type PresuFn } from './vista';
+import type { Repo } from '../data/repo';
+import type { Datos } from '../data/cuentas';
+import { MesPanel } from './Mes';
 import type { Expense } from '../core/month';
 
 type Periodo = 'dia' | 'semana' | 'mes';
 
-interface Props {
+export interface Props {
   gastos: Gasto[];
   expenses: Expense[];
   conceptos: Map<string, Concepto>;
   hoy: LocalDate;
-  presupuesto: number | null;
+  presupuesto: PresuFn;
   redondeo: boolean;
   ancha: boolean;
   onEditar: (g: Gasto) => void;
+  repo: Repo;
+  datos: Datos;
+  modoPrueba: boolean;
+  conceptosLista: Concepto[];
 }
 
 export function Ver(p: Props) {
@@ -67,7 +74,7 @@ export function Ver(p: Props) {
       </div>
       {periodo === 'dia' && <Dia {...p} fecha={fecha} />}
       {periodo === 'semana' && (p.ancha ? <SemanaAncha {...p} fecha={fecha} /> : <SemanaMovil {...p} fecha={fecha} />)}
-      {periodo === 'mes' && <Mes {...p} fecha={fecha} onSemana={(f) => { setFecha(f); setPeriodo('semana'); }} />}
+      {periodo === 'mes' && <MesPanel {...p} fecha={fecha} onSemana={(f) => { setFecha(f); setPeriodo('semana'); }} />}
     </div>
   );
 }
@@ -82,7 +89,7 @@ function MonederoCaja({ p, fecha, grande }: { p: Props; fecha: LocalDate; grande
       {m.quedan === null ? (
         <>
           <div class="cifra" style={{ fontSize: '26px' }}>Gastado <Euros c={m.gastado} redondeo={p.redondeo} /></div>
-          <div class="muted" style={{ fontSize: '12px' }}>Presupuesto del mes pendiente: se prepara en la iteración 3. Puedes poner uno de prueba en Ajustes.</div>
+          <div class="muted" style={{ fontSize: '12px' }}>Presupuesto del mes pendiente: prepáralo en Ver › Mes.</div>
         </>
       ) : (
         <>
@@ -256,41 +263,3 @@ function SemanaAncha(p: Props & { fecha: LocalDate }) {
   );
 }
 
-function Mes(p: Props & { fecha: LocalDate; onSemana: (f: LocalDate) => void }) {
-  const m = vistaMes(p.expenses, p.fecha, p.presupuesto);
-  const max = maxCategoria(m.porCategoria);
-  return (
-    <>
-      <div class="tarjeta pad" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-        <div class="fila"><span>④ Presupuesto</span><Euros c={m.presupuesto} redondeo={p.redondeo} /></div>
-        <div class="fila"><span>Gastado hasta hoy</span><Euros c={m.gastado} redondeo={p.redondeo} /></div>
-        <div class="fila quedan" style={{ fontWeight: 600 }}><span>Disponible</span><Euros c={m.disponible} redondeo={p.redondeo} /></div>
-      </div>
-      <div class="muted" style={{ fontSize: '12px' }}>Semana · gastado · monedero al empezar</div>
-      <div class="tarjeta" style={{ padding: '0 12px' }}>
-        <div class="lista">
-          {m.semanas.map((w) => (
-            <button type="button" class="item" key={w.index} onClick={() => p.onSemana(w.start)}>
-              <span>S{w.index} · {rangoCorto(w.start, w.end)}</span>
-              <span class="num">
-                {w.start > p.hoy ? '–' : <><Euros c={w.spent} redondeo={p.redondeo} /> · <Euros c={w.wallet} redondeo={p.redondeo} /></>} ›
-              </span>
-            </button>
-          ))}
-        </div>
-      </div>
-      <div class="muted" style={{ fontSize: '12px' }}>Por categoría</div>
-      {CATEGORIES.map((cat) => (
-        <div key={cat}>
-          <div class="fila" style={{ fontSize: '13px' }}>
-            <span>{CATEGORIA[cat]}</span><b><Euros c={m.porCategoria[cat]} redondeo={p.redondeo} /></b>
-          </div>
-          <div class="barra" style={{ height: '10px', marginTop: '3px' }}>
-            <div style={{ width: `${Math.round((m.porCategoria[cat] / max) * 100)}%`, background: catColor(cat) }} />
-          </div>
-        </div>
-      ))}
-      <div class="muted" style={{ fontSize: '12px' }}>Objetivos, calendario y notas del mes llegan en la iteración 3.</div>
-    </>
-  );
-}

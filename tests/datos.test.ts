@@ -65,19 +65,19 @@ describe('Datos en el dispositivo', () => {
     const c = await concepto('Alimentación');
     const leer = async () => {
       const mapa = new Map((await repo.conceptos()).map((x) => [x.id, x]));
-      return vistaSemana(toExpenses(await repo.gastos(), mapa), '2027-01-06', 88000).monedero;
+      return vistaSemana(toExpenses(await repo.gastos(), mapa), '2027-01-06', () => ({ base: 88000, salidas: [] })).monedero;
     };
     expect((await leer()).quedan).toBe(88000);
     await repo.apuntarGasto({ fecha: '2027-01-05', importe: 1250, concepto_id: c.id });
     expect((await leer()).quedan).toBe(86750);
     // Semana 2 arrastra lo que quedó de la 1
     const mapa = new Map((await repo.conceptos()).map((x) => [x.id, x]));
-    const mes = vistaMes(toExpenses(await repo.gastos(), mapa), '2027-01-12', 88000);
+    const mes = vistaMes(toExpenses(await repo.gastos(), mapa), '2027-01-12', () => ({ base: 88000, salidas: [] }));
     expect(mes.semanas[1].wallet).toBe(86750);
   });
 
   it('RN5: sin presupuesto el monedero queda pendiente', async () => {
-    const s = vistaSemana([], '2027-01-06', null);
+    const s = vistaSemana([], '2027-01-06', () => null);
     expect(s.monedero.quedan).toBeNull();
   });
 });

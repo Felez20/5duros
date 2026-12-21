@@ -13,7 +13,15 @@ import {
   type CategoryTotals,
   type Expense,
   type WeekSummary,
+  type PiggyWithdrawal,
 } from '../core/month';
+
+/** Presupuesto de un mes para el monedero: ④ sin hucha y salidas de la hucha con su fecha. */
+export interface PresuMes {
+  base: Cents;
+  salidas: PiggyWithdrawal[];
+}
+export type PresuFn = (date: LocalDate) => PresuMes | null;
 import type { Concepto, Gasto } from '../data/db';
 
 export function toExpenses(gastos: readonly Gasto[], conceptos: ReadonlyMap<string, Concepto>): Expense[] {
@@ -53,14 +61,16 @@ function gastosDelMes(expenses: readonly Expense[], m: KakeboMonth): Expense[] {
   return expenses.filter((e) => e.date >= m.start && e.date <= m.end);
 }
 
-export function vistaMes(expenses: readonly Expense[], date: LocalDate, presupuesto: Cents | null): VistaMes {
+export function vistaMes(expenses: readonly Expense[], date: LocalDate, presuFn: PresuFn): VistaMes {
   const { month } = weekOfDate(date);
+  const presu = presuFn(date);
+  const presupuesto = presu === null ? null : presu.base + presu.salidas.reduce((a, s) => a + s.amount, 0);
   const delMes = gastosDelMes(expenses, month);
   const gastado = totalBetween(delMes, month.start, month.end);
   const semanas =
     presupuesto === null
       ? month.weeks.map((w) => ({ ...w, spent: totalBetween(delMes, w.start, w.end), wallet: null, remaining: null }))
-      : weeklyWallets(month, presupuesto, delMes);
+      : weeklyWallets(month, presu!.base, delMes, presu!.salidas);
   return {
     month,
     presupuesto,
@@ -71,9 +81,9 @@ export function vistaMes(expenses: readonly Expense[], date: LocalDate, presupue
   };
 }
 
-export function vistaSemana(expenses: readonly Expense[], date: LocalDate, presupuesto: Cents | null): VistaSemana {
+export function vistaSemana(expenses: readonly Expense[], date: LocalDate, presuFn: PresuFn): VistaSemana {
   const { month, week } = weekOfDate(date);
-  const mes = vistaMes(expenses, date, presupuesto);
+  const mes = vistaMes(expenses, date, presuFn);
   const s = mes.semanas[week.index - 1];
   const porDia = [];
   for (let i = 0; i < 7; i++) {
