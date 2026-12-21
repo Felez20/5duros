@@ -4,6 +4,7 @@ import type { Ajustes as TAjustes, ConceptScope, Concepto } from '../data/db';
 import type { Repo } from '../data/repo';
 import { AMBITO } from './textos';
 import { Ventana } from './piezas';
+import { SeccionAvisos } from './Avisos';
 import { SeccionBloqueo, SeccionCopia, SeccionCuenta } from './Cuenta';
 import { useNube, type ServicioNube } from './servicio';
 
@@ -42,6 +43,7 @@ export function Ajustes({ repo, ajustes, conceptos, srv }: { repo: Repo; ajustes
       </div>
 
       <SeccionCuenta srv={srv} />
+      <SeccionAvisos srv={srv} />
       <SeccionBloqueo />
       <SeccionCopia repo={repo} />
 
