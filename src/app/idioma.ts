@@ -137,7 +137,7 @@ const CA: Record<string, string> = {
   'Toca un mes para verlo.': 'Toca un mes per veure’l.',
 
   // Ajustes
-  'Idioma': 'Idioma', 'Apariencia': 'Aparença', 'Como el dispositivo': 'Com el dispositiu', 'Claro': 'Clar', 'Oscuro': 'Fosc', 'Castellano': 'Castellà', 'Catalán': 'Català',
+  'Idioma': 'Idioma', 'Apariencia': 'Aparença', 'Como el dispositivo': 'Com el dispositiu', 'Claro': 'Clar', 'Oscuro': 'Fosc', 'Castellano': 'Castellà', 'Catalán': 'Català', 'Nombre en castellano': 'Nom en castellà', 'Nombre en catalán': 'Nom en català', 'Basta con uno. Si escribes los dos, cada idioma muestra el suyo.': "N'hi ha prou amb un. Si escrius els dos, cada idioma mostra el seu.",
   'Totales redondeados': 'Totals arrodonits', 'Solo cambia cómo se ven; las cuentas siguen en céntimos': 'Només canvia com es veuen; els comptes continuen en cèntims',
   'Las cuatro categorías son fijas. Un concepto oculto no se ofrece al apuntar, pero sus gastos se conservan.':
     "Les quatre categories són fixes. Un concepte amagat no s'ofereix en apuntar, però les seves despeses es conserven.",
@@ -275,6 +275,7 @@ export function traducirTexto(t: string, prof = 0): string {
   const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(t)!;
   const [, a, nucleo, z] = m;
   if (!nucleo) return t;
+  if (PROPIOS[nucleo] !== undefined) return a + PROPIOS[nucleo] + z;
   if (CA[nucleo] !== undefined) return a + CA[nucleo] + z;
   if (/^[LMXJVSD]$/.test(nucleo)) return a + DIA1_CA[nucleo] + z;
   const d1 = /^([LMXJVSD]) (\d+)$/.exec(nucleo);
@@ -286,6 +287,14 @@ export function traducirTexto(t: string, prof = 0): string {
     }
   }
   return a + palabras(nucleo) + z;
+}
+
+// Nombres en catalán que el usuario pone a sus conceptos (castellano → catalán).
+let PROPIOS: Record<string, string> = {};
+
+/** Nombre del concepto en catalán: el que puso el usuario o el de la lista de la app. */
+export function nombreCatalan(c: { nombre: string; nombreCa?: string }): string {
+  return c.nombreCa ?? PROPIOS[c.nombre] ?? CA[c.nombre] ?? c.nombre;
 }
 
 // ───── Capa sobre la pantalla ─────
@@ -352,4 +361,19 @@ export function ponerIdioma(nuevo: Idioma) {
     });
     observador.observe(raiz, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATRIBUTOS });
   }
+}
+
+/** Actualiza los nombres en catalán de los conceptos y vuelve a traducir la pantalla. */
+export function ponerNombresPropios(conceptos: { nombre: string; nombreCa?: string }[]) {
+  const nuevos: Record<string, string> = {};
+  for (const c of conceptos) if (c.nombreCa) nuevos[c.nombre] = c.nombreCa;
+  const igual = Object.keys(nuevos).length === Object.keys(PROPIOS).length && Object.entries(nuevos).every(([k, v]) => PROPIOS[k] === v);
+  if (igual) return;
+  const enCatalan = idioma === 'ca' && typeof document !== 'undefined' && !!document.body;
+  aplicando = true;
+  // Primero se vuelve al castellano con los nombres antiguos, luego se traduce con los nuevos.
+  if (enCatalan) { idioma = 'es'; recorrer(document.body); }
+  PROPIOS = nuevos;
+  if (enCatalan) { idioma = 'ca'; recorrer(document.body); }
+  aplicando = false;
 }

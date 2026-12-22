@@ -18,7 +18,7 @@ import { Logo, Ventana } from './piezas';
 import { rangoCorto } from './textos';
 import { Ver } from './Ver';
 import { Informes } from './Informes';
-import { ponerIdioma } from './idioma';
+import { ponerIdioma, ponerNombresPropios } from './idioma';
 import { PantallaBloqueo, useBloqueada } from './Bloqueo';
 import { NuevaClave, PreguntaArranque } from './Cuenta';
 import { servicioNube, useNube } from './servicio';
@@ -83,6 +83,7 @@ export function App({ repo }: { repo: Repo }) {
   }, [ajustes?.apariencia]);
 
   useEffect(() => { if (ajustes) ponerIdioma(ajustes.idioma); }, [ajustes?.idioma]);
+  useEffect(() => { if (conceptos) ponerNombresPropios(conceptos); }, [conceptos]);
 
   // Atajo de teclado en ordenador: «n» abre Apuntar.
   useEffect(() => {

@@ -61,6 +61,16 @@ describe('Datos en el dispositivo', () => {
     expect(nuevo.ambito).toBe('supervivencia');
   });
 
+  it('un concepto puede llevar nombre en catalán, y basta con uno de los dos', async () => {
+    const dos = await repo.crearConcepto(' Gimnasio ', 'extras', ' Gimnàs ');
+    expect([dos.nombre, dos.nombreCa]).toEqual(['Gimnasio', 'Gimnàs']);
+    const soloCa = await repo.crearConcepto('', 'extras', 'Calçotada');
+    expect([soloCa.nombre, soloCa.nombreCa]).toEqual(['Calçotada', undefined]);
+    await expect(repo.crearConcepto(' ', 'extras', ' ')).rejects.toThrow(/RN3/);
+    await repo.renombrarConcepto(dos.id, 'Gimnasio', '');
+    expect((await repo.conceptos()).find((c) => c.id === dos.id)?.nombreCa).toBeUndefined();
+  });
+
   it('CA-R3: el monedero baja al guardar', async () => {
     const c = await concepto('Alimentación');
     const leer = async () => {

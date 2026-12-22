@@ -101,9 +101,8 @@ export class Repo {
     return all.filter((c) => !c.borrado).sort((a, b) => a.orden - b.orden || a.nombre.localeCompare(b.nombre, 'es'));
   }
 
-  async crearConcepto(nombre: string, ambito: ConceptScope): Promise<Concepto> {
-    const limpio = nombre.trim();
-    if (!limpio) throw new RuleError('RN3', 'el concepto necesita un nombre');
+  async crearConcepto(nombre: string, ambito: ConceptScope, nombreCatalan?: string): Promise<Concepto> {
+    const { limpio, nombreCa } = nombresConcepto(nombre, nombreCatalan);
     const existentes = (await this.conceptos()).filter((c) => c.ambito === ambito);
     if (existentes.some((c) => c.nombre.toLocaleLowerCase('es') === limpio.toLocaleLowerCase('es'))) {
       throw new RuleError('RN3', 'ya existe un concepto con ese nombre en esta categoría');
@@ -112,15 +111,15 @@ export class Repo {
     const c: Concepto = {
       id: newId(), kakebo_id: KAKEBO_ID, creado: t, modificado: t, borrado: false,
       nombre: limpio, ambito, orden: existentes.length, oculto: false, vigilado: false,
+      ...(nombreCa ? { nombreCa } : {}),
     };
     await this.db.conceptos.add(c);
     return c;
   }
 
-  async renombrarConcepto(id: string, nombre: string): Promise<void> {
-    const limpio = nombre.trim();
-    if (!limpio) throw new RuleError('RN3', 'el concepto necesita un nombre');
-    await this.db.conceptos.update(id, { nombre: limpio, modificado: nowIso() });
+  async renombrarConcepto(id: string, nombre: string, nombreCatalan?: string): Promise<void> {
+    const { limpio, nombreCa } = nombresConcepto(nombre, nombreCatalan);
+    await this.db.conceptos.update(id, { nombre: limpio, nombreCa, modificado: nowIso() });
   }
 
   /** Un concepto oculto deja de ofrecerse pero conserva su historial (RN3). */
@@ -636,3 +635,15 @@ export function useLive<T>(query: () => Promise<T>, deps: unknown[] = []): T | u
 
 export const TABLAS_COPIA = ['conceptos', 'gastos', 'meses', 'ingresos', 'fijos', 'objetivos', 'dias', 'notas', 'cierres', 'hucha', 'compras', 'anios', 'metas', 'imprevistos'] as const;
 export interface CopiaCompleta { app: '5duros'; version: 1; fecha: string; tablas: Record<string, unknown[]> }
+
+/**
+ * Nombre de un concepto en castellano y, si se da, en catalán. Basta con uno:
+ * si solo hay catalán, ese es el nombre en los dos idiomas.
+ */
+export function nombresConcepto(nombre: string, nombreCatalan?: string): { limpio: string; nombreCa: string | undefined } {
+  const es = nombre.trim();
+  const ca = (nombreCatalan ?? '').trim();
+  const limpio = es || ca;
+  if (!limpio) throw new RuleError('RN3', 'el concepto necesita un nombre');
+  return { limpio, nombreCa: es && ca && ca !== es ? ca : undefined };
+}

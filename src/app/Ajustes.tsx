@@ -4,6 +4,7 @@ import type { Ajustes as TAjustes, ConceptScope, Concepto } from '../data/db';
 import type { Repo } from '../data/repo';
 import { AMBITO } from './textos';
 import { Ventana } from './piezas';
+import { nombreCatalan } from './idioma';
 import { SeccionAvisos } from './Avisos';
 import { SeccionBloqueo, SeccionCopia, SeccionCuenta } from './Cuenta';
 import { useNube, type ServicioNube } from './servicio';
@@ -90,8 +91,16 @@ const AMBITOS: ConceptScope[] = ['supervivencia', 'ocio', 'cultura', 'extras', '
 function Conceptos({ repo, conceptos, onCerrar }: { repo: Repo; conceptos: Concepto[]; onCerrar: () => void }) {
   const [ambito, setAmbito] = useState<ConceptScope>('supervivencia');
   const [nuevo, setNuevo] = useState('');
+  const [nuevoCa, setNuevoCa] = useState('');
   const [editando, setEditando] = useState<string | null>(null);
   const [nombre, setNombre] = useState('');
+  const [nombreCa, setNombreCa] = useState('');
+  const crear = () => intenta(async () => { await repo.crearConcepto(nuevo, ambito, nuevoCa); setNuevo(''); setNuevoCa(''); });
+  const renombrar = (id: string) => intenta(async () => { await repo.renombrarConcepto(id, nombre, nombreCa); setEditando(null); });
+  const empezarEdicion = (c: Concepto) => {
+    const ca = nombreCatalan(c);
+    setEditando(c.id); setNombre(c.nombre); setNombreCa(ca !== c.nombre ? ca : '');
+  };
   const [error, setError] = useState<string | null>(null);
   const lista = conceptos.filter((c) => c.ambito === ambito);
   const intenta = async (f: () => Promise<unknown>) => {
@@ -105,22 +114,24 @@ function Conceptos({ repo, conceptos, onCerrar }: { repo: Repo; conceptos: Conce
       <div class="muted" style={{ fontSize: '12px' }}>Las cuatro categorías son fijas. Un concepto oculto no se ofrece al apuntar, pero sus gastos se conservan.</div>
       <div class="lista">
         {lista.map((c, i) => (
-          <div key={c.id} class="item" style={{ gap: '6px' }}>
+          <div key={c.id} class="item" style={{ gap: '6px', flexWrap: 'wrap' }}>
             {editando === c.id ? (
-              <input class="campo" value={nombre} autoFocus aria-label="Nuevo nombre"
-                onInput={(e) => setNombre((e.target as HTMLInputElement).value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') intenta(async () => { await repo.renombrarConcepto(c.id, nombre); setEditando(null); });
-                  if (e.key === 'Escape') setEditando(null);
-                }} />
+              <span style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: '1 1 100%', minWidth: 0 }}>
+                <input class="campo" value={nombre} autoFocus aria-label="Nombre en castellano" placeholder="Nombre en castellano" maxLength={40}
+                  onInput={(e) => setNombre((e.target as HTMLInputElement).value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') renombrar(c.id); if (e.key === 'Escape') setEditando(null); }} />
+                <input class="campo" value={nombreCa} aria-label="Nombre en catalán" placeholder="Nombre en catalán" maxLength={40} lang="ca"
+                  onInput={(e) => setNombreCa((e.target as HTMLInputElement).value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') renombrar(c.id); if (e.key === 'Escape') setEditando(null); }} />
+              </span>
             ) : (
-              <span style={{ opacity: c.oculto ? 0.5 : 1 }}>{c.nombre}{c.oculto ? ' (oculto)' : ''}</span>
+              <span style={{ opacity: c.oculto ? 0.5 : 1, flex: '1 1 8em', minWidth: 0 }}>{c.nombre}{c.oculto ? ' (oculto)' : ''}</span>
             )}
-            <span style={{ display: 'flex', gap: '4px', flex: 'none' }}>
+            <span style={{ display: 'flex', gap: '4px', flex: 'none', marginLeft: 'auto' }}>
               {editando === c.id ? (
-                <button type="button" class="chip-btn" onClick={() => intenta(async () => { await repo.renombrarConcepto(c.id, nombre); setEditando(null); })}>OK</button>
+                <button type="button" class="chip-btn" onClick={() => renombrar(c.id)}>OK</button>
               ) : (
-                <button type="button" class="chip-btn" onClick={() => { setEditando(c.id); setNombre(c.nombre); }}>Renombrar</button>
+                <button type="button" class="chip-btn" onClick={() => empezarEdicion(c)}>Renombrar</button>
               )}
               <button type="button" class="chip-btn" onClick={() => repo.ocultarConcepto(c.id, !c.oculto)}>{c.oculto ? 'Mostrar' : 'Ocultar'}</button>
               <button type="button" class="chip-btn" aria-label={`Subir ${c.nombre}`} disabled={i === 0} onClick={() => repo.moverConcepto(c.id, -1)}>↑</button>
@@ -129,12 +140,19 @@ function Conceptos({ repo, conceptos, onCerrar }: { repo: Repo; conceptos: Conce
           </div>
         ))}
       </div>
-      <div style={{ display: 'flex', gap: '8px' }}>
-        <input class="campo" aria-label="Concepto nuevo" placeholder="Concepto nuevo" value={nuevo} maxLength={40}
-          onInput={(e) => setNuevo((e.target as HTMLInputElement).value)}
-          onKeyDown={(e) => e.key === 'Enter' && intenta(async () => { await repo.crearConcepto(nuevo, ambito); setNuevo(''); })} />
-        <button type="button" class="btn sec" disabled={!nuevo.trim()} onClick={() => intenta(async () => { await repo.crearConcepto(nuevo, ambito); setNuevo(''); })}>Añadir</button>
+      <div class="muted" style={{ fontSize: '13px' }}>Concepto nuevo</div>
+      <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-end' }}>
+        <span style={{ display: 'flex', flexDirection: 'column', gap: '6px', flex: 1 }}>
+          <input class="campo" aria-label="Nombre en castellano" placeholder="Nombre en castellano" value={nuevo} maxLength={40}
+            onInput={(e) => setNuevo((e.target as HTMLInputElement).value)}
+            onKeyDown={(e) => e.key === 'Enter' && crear()} />
+          <input class="campo" aria-label="Nombre en catalán" placeholder="Nombre en catalán" value={nuevoCa} maxLength={40} lang="ca"
+            onInput={(e) => setNuevoCa((e.target as HTMLInputElement).value)}
+            onKeyDown={(e) => e.key === 'Enter' && crear()} />
+        </span>
+        <button type="button" class="btn sec" disabled={!nuevo.trim() && !nuevoCa.trim()} onClick={crear}>Añadir</button>
       </div>
+      <div class="muted" style={{ fontSize: '12px' }}>Basta con uno. Si escribes los dos, cada idioma muestra el suyo.</div>
       {error && <div class="aviso" role="alert">{error}</div>}
     </Ventana>
   );
