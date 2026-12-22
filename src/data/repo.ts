@@ -52,9 +52,22 @@ import {
   mesId,
 } from './db';
 
+let autorActual: string | undefined;
+/** Cuenta con la que se apunta en este dispositivo (null sin cuenta). */
+export function ponerAutor(id: string | null): void { autorActual = id ?? undefined; }
+
 function base(): Synced {
   const t = nowIso();
-  return { id: newId(), kakebo_id: KAKEBO_ID, creado: t, modificado: t, borrado: false };
+  return { id: newId(), kakebo_id: KAKEBO_ID, creado: t, modificado: t, borrado: false, ...(autorActual ? { autor: autorActual } : {}) };
+}
+
+/** Los ajustes son de la persona en este dispositivo, sea cual sea el Kakebo abierto. */
+const K_AJUSTES = '5duros-ajustes';
+function ajustesGuardados(): Ajustes | null {
+  try { const v = localStorage.getItem(K_AJUSTES); return v ? (JSON.parse(v) as Ajustes) : null; } catch { return null; }
+}
+function recordarAjustes(a: Ajustes): void {
+  try { localStorage.setItem(K_AJUSTES, JSON.stringify(a)); } catch { /* sin localStorage (pruebas): solo en la base de datos */ }
 }
 
 export const CONCEPTO_DIFERENCIA = 'Diferencia de factura';
@@ -90,7 +103,11 @@ export class Repo {
         }
         await this.db.conceptos.bulkAdd(rows);
       }
-      if (!(await this.db.ajustes.get('dispositivo'))) await this.db.ajustes.put(AJUSTES_INICIALES);
+      const propios = ajustesGuardados();
+      const aqui = await this.db.ajustes.get('dispositivo');
+      if (propios) await this.db.ajustes.put(propios);
+      else if (aqui) recordarAjustes(aqui);
+      else await this.db.ajustes.put(AJUSTES_INICIALES);
     });
   }
 
@@ -162,9 +179,8 @@ export class Repo {
     await this.comprobarAbierto(input.fecha);
     const categoria = concepto.ambito as Category;
     validateExpense({ date: input.fecha, amount: input.importe, category: categoria, concept: concepto.nombre });
-    const t = nowIso();
     const g: Gasto = {
-      id: newId(), kakebo_id: KAKEBO_ID, creado: t, modificado: t, borrado: false,
+      ...base(),
       fecha: input.fecha, importe: input.importe, categoria, concepto_id: concepto.id,
       descripcion: (input.descripcion ?? '').trim(), origen: input.origen ?? 'manual',
     };
@@ -504,7 +520,9 @@ export class Repo {
 
   async cambiarAjustes(cambios: Partial<Omit<Ajustes, 'id'>>): Promise<void> {
     const actual = await this.ajustes();
-    await this.db.ajustes.put({ ...actual, ...cambios });
+    const nuevos = { ...actual, ...cambios };
+    await this.db.ajustes.put(nuevos);
+    recordarAjustes(nuevos);
   }
 
   /** Solo para pruebas de la iteración 2: deja la app como recién instalada. */

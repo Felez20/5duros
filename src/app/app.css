@@ -252,3 +252,13 @@ table.anual th { font-weight: 600; color: var(--tinta-2); font-size: 12px; }
 }
 .solo-imprimir { display: none; }
 @media print { .solo-imprimir { display: block; } }
+
+/* Kakebos: selector y color del Kakebo abierto (solo con más de uno) */
+.kakebo-btn {
+  display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--borde); background: var(--tarjeta);
+  border-radius: 16px; padding: 4px 12px; min-height: 36px; font-size: 13px; color: var(--tinta); max-width: 100%;
+}
+.kakebo-punto { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+header.top, .ancha aside { border-top: 4px solid var(--kakebo, transparent); }
+.ancha aside .kakebo-btn { margin: -8px 0 16px; align-self: flex-start; }
+.autor { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; font-size: 10px; font-weight: 700; background: var(--linea); color: var(--tinta-2); margin-left: 6px; vertical-align: middle; }

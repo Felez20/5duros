@@ -1,10 +1,12 @@
 import { render } from 'preact';
 import { KakeboDB } from '../data/db';
+import { kakeboActual, nombreBD } from '../data/kakebos';
 import { Repo } from '../data/repo';
 import { App } from './App';
 import './app.css';
 
-const repo = new Repo(new KakeboDB());
+// Cada Kakebo tiene su base de datos local; se abre la del Kakebo elegido.
+const repo = new Repo(new KakeboDB(nombreBD(kakeboActual())));
 repo.init().then(() => render(<App repo={repo} />, document.getElementById('app')!));
 
 // Pide al navegador que no borre los datos locales por falta de espacio.

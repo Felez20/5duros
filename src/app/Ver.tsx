@@ -3,6 +3,7 @@
  * iPhone: barras por categoría y lista de días. iPad y ordenador: cuadrícula
  * días × categorías con el detalle de la celda elegida debajo.
  */
+import { inicialAutor, nombreAutor } from '../data/kakebos';
 import { useState } from 'preact/hooks';
 import { addDays, kakeboMonth, weekOfDate, type LocalDate } from '../core/calendar';
 import { PlanAnio } from './Anio';
@@ -110,12 +111,13 @@ function MonederoCaja({ p, fecha, grande }: { p: Props; fecha: LocalDate; grande
 
 function FilaGasto({ g, p }: { g: Gasto; p: Props }) {
   const c = p.conceptos.get(g.concepto_id);
+  const autor = inicialAutor(g.autor);
   return (
     <button type="button" class="gasto-fila" onClick={() => p.onEditar(g)}
-      aria-label={`${c?.nombre ?? ''}, ${CATEGORIA[g.categoria]}, ${formatEuros(g.importe)}. Editar`}>
+      aria-label={`${c?.nombre ?? ''}, ${CATEGORIA[g.categoria]}, ${formatEuros(g.importe)}${autor ? `, apuntado por ${nombreAutor(g.autor)}` : ''}. Editar`}>
       <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
         <Marca cat={g.categoria} />
-        <span>{c?.nombre ?? '—'}{g.descripcion && <span class="desc">{g.descripcion}</span>}</span>
+        <span>{c?.nombre ?? '—'}{autor && <span class="autor" title={`Lo apuntó ${nombreAutor(g.autor)}`}>{autor}</span>}{g.descripcion && <span class="desc">{g.descripcion}</span>}</span>
       </span>
       <Euros c={g.importe} redondeo={p.redondeo} />
     </button>
