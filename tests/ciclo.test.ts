@@ -31,6 +31,15 @@ describe('Preparar el mes', () => {
     await repo.apuntarGasto({ fecha: '2027-01-05', importe: 500, concepto_id: (await concepto('Bares')).id });
   });
 
+  it('un mes anterior borrado (datos de prueba) no impide confirmar el siguiente', async () => {
+    const t = new Date().toISOString();
+    await repo.db.meses.put({ id: '2026-12', kakebo_id: 'local', year: 2026, month: 12, estado: 'abierto', opcion: 'A', arrastre: 0, ahorroPrevio: 0, gastoSemanal: null, paso: 4, creado: t, modificado: t, borrado: true } as never);
+    await eneroEjemplo();
+    await repo.confirmarMes('2027-01');
+    const b = presupuestoDe(await repo.datos(), '2027-01')!;
+    expect([b.income, b.fixed, b.available]).toEqual([e(1250), e(577), e(673)]);
+  });
+
   it('CA-C1/C2: al confirmar, ① 1.250, ② 577, ④ 673 (A)', async () => {
     await eneroEjemplo();
     await repo.confirmarMes('2027-01');

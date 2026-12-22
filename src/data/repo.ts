@@ -361,7 +361,8 @@ export class Repo {
   /** Confirma el mes: calcula ①, ② y ④ y lo abre (F2.5). */
   async confirmarMes(mes: MesId): Promise<void> {
     const m = await this.mesEditable(mes);
-    const prev = await this.db.meses.get(mesAnterior(mes));
+    const anterior = await this.db.meses.get(mesAnterior(mes));
+    const prev = anterior && !anterior.borrado ? anterior : undefined; // un mes borrado no cuenta
     if (prev && prev.estado !== 'cerrado') throw new RuleError('RN8', 'antes hay que cerrar el mes anterior');
     const d = await this.datos();
     const arrastre = prev ? arrastreDesde(d, prev.id) : 0;
