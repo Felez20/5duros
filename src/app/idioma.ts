@@ -15,7 +15,7 @@ const CA: Record<string, string> = {
   'Atrás': 'Enrere', 'Siguiente': 'Següent', 'Anterior': 'Anterior', 'Abrir': 'Obrir', 'Añadir': 'Afegir', 'Renombrar': 'Canviar el nom',
   'Sí': 'Sí', 'No': 'No', 'Casi': 'Gairebé', 'En parte': 'En part', 'Todo': 'Tot', 'Total': 'Total', 'OK': "D'acord", 'Con': 'Amb', 'Hay': 'Hi ha',
   'Concepto': 'Concepte', 'Conceptos': 'Conceptes', 'Importe': 'Import', 'Importe (€)': 'Import (€)', 'Importe en euros': 'Import en euros',
-  'Fecha': 'Data', 'Descripción': 'Descripció', '+ Descripción': '+ Descripció', 'Categoría': 'Categoria', 'Detalle': 'Detall',
+  'Fecha': 'Data', 'Descripción': 'Descripció', 'Descripción (opcional)': 'Descripció (opcional)', 'Disponible': 'Disponible', '+ Descripción': '+ Descripció', 'Categoría': 'Categoria', 'Detalle': 'Detall',
   'Queda': 'Queda', 'Quedan': 'Queden', 'Gastado': 'Gastat', 'Sin gastos': 'Sense despeses', 'Ahorro': 'Estalvi', 'Hucha': 'Guardiola',
   'pendiente': 'pendent', 'Presupuesto pendiente': 'Pressupost pendent', 'Mes Kakebo': 'Mes Kakebo', 'nunca': 'mai', 'hace un momento': 'fa un moment',
   'Día anterior': 'Dia anterior', 'Día siguiente': 'Dia següent', 'Año anterior': 'Any anterior', 'Año siguiente': 'Any següent',

@@ -78,10 +78,10 @@ function Recuento({ repo, datos, year, redondeo, ancha }: { repo: Repo; datos: D
           </div>
         )}
       </div>
-      <div class="tarjeta pad" style={{ overflowX: 'auto' }}>
+      <div class="tarjeta pad" style={{ overflowX: 'auto' }} tabIndex={0} role="region" aria-label="Tabla del año">
         <h2 class="titulo" style={{ fontSize: '16px', marginTop: 0 }}>Tabla del año</h2>
         <table class="anual">
-          <thead><tr><th>Mes</th><th>①</th><th>②</th><th>④</th><th>⑤</th><th>Ahorro</th></tr></thead>
+          <thead><tr><th>Mes</th><th aria-label="Ingresos">①</th><th aria-label="Gastos fijos">②</th><th aria-label="Disponible">④</th><th aria-label="Gastado">⑤</th><th>Ahorro</th></tr></thead>
           <tbody>
             {filas.map((f) => (
               <tr key={f.id}>

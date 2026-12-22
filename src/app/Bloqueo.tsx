@@ -90,7 +90,7 @@ export function PantallaBloqueo({ onAbrir, conClave }: { onAbrir: () => void; co
       {conClave && !verClave && <button type="button" class="chip-btn" onClick={() => setVerClave(true)}>Usar la contraseña de la cuenta</button>}
       {conClave && verClave && (
         <div style={{ display: 'flex', gap: '6px', width: '100%', maxWidth: '320px' }}>
-          <input class="campo" type="password" autoComplete="current-password" placeholder="Contraseña" value={clave}
+          <input class="campo" type="password" autoComplete="current-password" placeholder="Contraseña" aria-label="Contraseña" value={clave}
             onInput={(e) => setClave((e.target as HTMLInputElement).value)} />
           <button type="button" class="btn sec" disabled={!clave} onClick={async () => {
             if (await conClave(clave)) onAbrir(); else setError('Contraseña incorrecta.');
