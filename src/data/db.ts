@@ -21,6 +21,8 @@ export type ConceptScope = Category | 'fijo';
 
 export interface Concepto extends Synced {
   nombre: string;
+  /** Nombre en catalán que pone el usuario (opcional; F10.2). Si falta, se ve «nombre» en los dos idiomas. */
+  nombreCa?: string;
   ambito: ConceptScope;
   orden: number;
   oculto: boolean;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { traducirTexto } from '../src/app/idioma';
+import { nombreCatalan, ponerNombresPropios, traducirTexto } from '../src/app/idioma';
 
 describe('Catalán', () => {
   it('traduce textos fijos, con cifras y con meses', () => {
@@ -16,5 +16,17 @@ describe('Catalán', () => {
   it('no toca importes ni lo que no conoce', () => {
     expect(traducirTexto('1.250,00 €')).toBe('1.250,00 €');
     expect(traducirTexto('Cocinar en casa')).toBe('Cocinar en casa');
+  });
+
+  it('usa el nombre en catalán que el usuario pone a sus conceptos', () => {
+    ponerNombresPropios([{ nombre: 'Gimnasio', nombreCa: 'Gimnàs' }, { nombre: 'Luz', nombreCa: 'Electricitat' }, { nombre: 'Mascota' }]);
+    expect(traducirTexto('Gimnasio')).toBe('Gimnàs');
+    expect(traducirTexto('Luz')).toBe('Electricitat');
+    expect(traducirTexto('Guardar en Gimnasio')).toBe('Desar a Gimnàs');
+    expect(traducirTexto('Mascota')).toBe('Mascota');
+    expect(nombreCatalan({ nombre: 'Agua' })).toBe('Aigua');
+    expect(nombreCatalan({ nombre: 'Mascota' })).toBe('Mascota');
+    ponerNombresPropios([]);
+    expect(traducirTexto('Luz')).toBe('Llum');
   });
 });

@@ -290,12 +290,13 @@ function MasConceptos({ repo, conceptos, onElegir, onCerrar }: {
   repo: Repo; conceptos: Concepto[]; onElegir: (id: string) => void; onCerrar: () => void;
 }) {
   const [nombre, setNombre] = useState('');
+  const [nombreCa, setNombreCa] = useState('');
   const [ambito, setAmbito] = useState<keyof typeof CATEGORIA>('supervivencia');
   const [error, setError] = useState<string | null>(null);
   const ocultos = conceptos.filter((c) => c.oculto && c.ambito !== 'fijo');
   const crear = async () => {
     try {
-      const c = await repo.crearConcepto(nombre, ambito);
+      const c = await repo.crearConcepto(nombre, ambito, nombreCa);
       onElegir(c.id);
     } catch (e) {
       setError((e as Error).message);
@@ -316,14 +317,16 @@ function MasConceptos({ repo, conceptos, onElegir, onCerrar }: {
         </>
       )}
       <div class="muted" style={{ fontSize: '13px', marginTop: '6px' }}>Concepto nuevo</div>
-      <input class="campo" aria-label="Concepto nuevo" placeholder="Nombre" value={nombre} maxLength={40} onInput={(e) => setNombre((e.target as HTMLInputElement).value)} />
+      <input class="campo" aria-label="Nombre en castellano" placeholder="Nombre en castellano" value={nombre} maxLength={40} onInput={(e) => setNombre((e.target as HTMLInputElement).value)} />
+      <input class="campo" aria-label="Nombre en catalán" placeholder="Nombre en catalán" value={nombreCa} maxLength={40} lang="ca" onInput={(e) => setNombreCa((e.target as HTMLInputElement).value)} />
+      <div class="muted" style={{ fontSize: '12px' }}>Basta con uno. Si escribes los dos, cada idioma muestra el suyo.</div>
       <div class="seg" role="group" aria-label="Categoría">
         {(Object.keys(CATEGORIA) as (keyof typeof CATEGORIA)[]).map((k) => (
           <button type="button" key={k} aria-pressed={ambito === k} onClick={() => setAmbito(k)} style={{ fontSize: '12px', padding: '8px 4px' }}>{CATEGORIA[k]}</button>
         ))}
       </div>
       {error && <div class="aviso" role="alert">{error}</div>}
-      <button type="button" class="btn" disabled={!nombre.trim()} onClick={crear}>Crear y elegir</button>
+      <button type="button" class="btn" disabled={!nombre.trim() && !nombreCa.trim()} onClick={crear}>Crear y elegir</button>
     </Ventana>
   );
 }
