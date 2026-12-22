@@ -21,6 +21,7 @@ import { Informes } from './Informes';
 import { ponerIdioma, ponerNombresPropios } from './idioma';
 import { PantallaBloqueo, useBloqueada } from './Bloqueo';
 import { NuevaClave, PreguntaArranque } from './Cuenta';
+import { SelectorKakebo } from './Kakebos';
 import { servicioNube, useNube } from './servicio';
 import { toExpenses, vistaSemana } from './vista';
 import { weekOfDate } from '../core/calendar';
@@ -150,6 +151,7 @@ export function App({ repo }: { repo: Repo }) {
       <div class="ancha">
         <aside aria-label="Secciones">
           <Logo size={30} />
+          <SelectorKakebo srv={srv} />
           <button type="button" class="btn" style={{ marginBottom: '14px' }} onClick={() => setModal(true)} title="Atajo: tecla N">+ Apuntar</button>
           {TABS.filter(([k]) => k !== 'apuntar').map(([k, n]) => (
             <button type="button" key={k} class="nav" aria-current={tab === k || (k === 'ver' && tab === 'apuntar') ? 'page' : undefined} onClick={() => setTab(k)}>{n}</button>
@@ -167,6 +169,7 @@ export function App({ repo }: { repo: Repo }) {
     <div class="shell">
       <header class="top">
         <Logo />
+        <SelectorKakebo srv={srv} />
         <small>Semana {week.index} · {rangoCorto(week.start, week.end)}</small>
       </header>
       <main class={tab === 'apuntar' ? 'contenido fijo' : 'contenido'}>

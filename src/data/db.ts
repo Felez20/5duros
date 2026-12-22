@@ -15,6 +15,8 @@ export interface Synced {
   creado: string;
   modificado: string;
   borrado: boolean;
+  /** Cuenta que lo creó (para ver quién apuntó qué en un Kakebo compartido). */
+  autor?: string;
 }
 
 export type ConceptScope = Category | 'fijo';

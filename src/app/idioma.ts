@@ -142,6 +142,9 @@ const CA: Record<string, string> = {
   'Las cuatro categorías son fijas. Un concepto oculto no se ofrece al apuntar, pero sus gastos se conservan.':
     "Les quatre categories són fixes. Un concepte amagat no s'ofereix en apuntar, però les seves despeses es conserven.",
   'Cuenta y sincronización': 'Compte i sincronització', 'Cuenta': 'Compte', 'Última sincronización': 'Última sincronització', 'Sincronizando…': 'Sincronitzant…',
+  'Kakebos': 'Kakebos', 'Mi Kakebo': 'El meu Kakebo', 'Solo lo ves tú': 'Només el veus tu', 'Abierto': 'Obert',
+  'Cada Kakebo lleva sus propias cuentas: presupuesto, gastos, hucha y cierre de mes.': 'Cada Kakebo porta els seus propis comptes: pressupost, despeses, guardiola i tancament de mes.',
+  'La nube aún no está preparada para varios Kakebos.': 'El núvol encara no està preparat per a diversos Kakebos.',
   'Sincronizar ahora': 'Sincronitzar ara', 'Cerrar sesión': 'Tancar la sessió', 'Entrar o crear cuenta': 'Entrar o crear un compte', 'Entrar': 'Entrar',
   'Crear cuenta': 'Crear un compte', 'Crear una cuenta': 'Crear un compte', 'Ya tengo cuenta': 'Ja tinc compte', 'He olvidado la contraseña': 'He oblidat la contrasenya',
   'Recuperar la cuenta': 'Recuperar el compte', 'Enviar enlace': "Enviar l'enllaç", 'Correo': 'Correu', 'Contraseña': 'Contrasenya', 'Contraseña nueva': 'Contrasenya nova',
@@ -232,6 +235,8 @@ const CA: Record<string, string> = {
 
 // Patrones para textos con cifras o nombres dentro. $1, $2… se traducen también.
 const PATRONES: [RegExp, string][] = [
+  [/^Compartido: (.+) y (.+)$/, 'Compartit: $1 i $2'], [/^Lo apuntó (.+)$/, 'Ho va apuntar $1'],
+  [/^Kakebo abierto: (.+)\. Cambiar de Kakebo$/, 'Kakebo obert: $1. Canviar de Kakebo'],
   [/^Preparar (\S+)$/, 'Preparar $1'], [/^Cerrar (\S+)$/, 'Tancar $1'], [/^Semana (\d+) · (.+)$/, 'Setmana $1 · $2'], [/^Año (\d+)$/, 'Any $1'],
   [/^Informes (\d+)$/, 'Informes $1'], [/^Guardar en (.+)$/, 'Desar a $1'], [/^Guardado: (.+) en (.+)$/, 'Desat: $1 a $2'], [/^Quitar (.+)$/, 'Treure $1'],
   [/^Subir (.+)$/, 'Pujar $1'], [/^Bajar (.+)$/, 'Baixar $1'], [/^Copia restaurada: (\d+) registros\.$/, 'Còpia restaurada: $1 registres.'],
