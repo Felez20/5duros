@@ -248,7 +248,7 @@ function ApuntarGasto({
           {!verDesc && <button type="button" class="concepto mas" style={{ flex: 1 }} onClick={() => setVerDesc(true)}>+ Descripción</button>}
         </div>
         {verDesc && (
-          <input class="campo" style={{ marginTop: '8px' }} placeholder="Descripción (opcional)" value={desc} maxLength={120} autoFocus
+          <input class="campo" style={{ marginTop: '8px' }} aria-label="Descripción (opcional)" placeholder="Descripción (opcional)" value={desc} maxLength={120} autoFocus
             onInput={(e) => setDesc((e.target as HTMLInputElement).value)}
             onKeyDown={(e) => e.key === 'Enter' && guardar()} />
         )}
@@ -316,7 +316,7 @@ function MasConceptos({ repo, conceptos, onElegir, onCerrar }: {
         </>
       )}
       <div class="muted" style={{ fontSize: '13px', marginTop: '6px' }}>Concepto nuevo</div>
-      <input class="campo" placeholder="Nombre" value={nombre} maxLength={40} onInput={(e) => setNombre((e.target as HTMLInputElement).value)} />
+      <input class="campo" aria-label="Concepto nuevo" placeholder="Nombre" value={nombre} maxLength={40} onInput={(e) => setNombre((e.target as HTMLInputElement).value)} />
       <div class="seg" role="group" aria-label="Categoría">
         {(Object.keys(CATEGORIA) as (keyof typeof CATEGORIA)[]).map((k) => (
           <button type="button" key={k} aria-pressed={ambito === k} onClick={() => setAmbito(k)} style={{ fontSize: '12px', padding: '8px 4px' }}>{CATEGORIA[k]}</button>

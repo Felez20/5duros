@@ -168,7 +168,10 @@ export function App({ repo }: { repo: Repo }) {
         <Logo />
         <small>Semana {week.index} · {rangoCorto(week.start, week.end)}</small>
       </header>
-      <div class={tab === 'apuntar' ? 'contenido fijo' : 'contenido'}>{cuerpo}</div>
+      <main class={tab === 'apuntar' ? 'contenido fijo' : 'contenido'}>
+        {tab === 'apuntar' && <h1 class="oculto-visual">Apuntar</h1>}
+        {cuerpo}
+      </main>
       <nav class="abajo" aria-label="Secciones">
         {TABS.map(([k, n]) => (
           <button type="button" key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>{n}</button>

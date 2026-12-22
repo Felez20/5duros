@@ -9,6 +9,7 @@
   --acento: #b5382b;
   --acento-suave: #f6e6df;
   --sobre-acento: #ffffff;
+  --acento-fondo: #b5382b; /* fondo de botones: el blanco encima se lee bien */
   --hoy: #efe3cc;
   --oro: #c9a44c;
   --oro-borde: #8c6a22;
@@ -27,9 +28,10 @@
   --linea: #3a3631;
   --tinta: #ede6d8;
   --tinta-2: #b3ab9d;
-  --acento: #d0584a;
+  --acento: #e8796b;
   --acento-suave: #3d2a25;
   --sobre-acento: #ffffff;
+  --acento-fondo: #b5382b;
   --hoy: #36312a;
   --c-supervivencia: #86a6c8;
   --c-ocio: #e2a066;
@@ -46,8 +48,9 @@
     --linea: #3a3631;
     --tinta: #ede6d8;
     --tinta-2: #b3ab9d;
-    --acento: #d0584a;
+    --acento: #e8796b;
     --acento-suave: #3d2a25;
+    --acento-fondo: #b5382b;
     --hoy: #36312a;
     --c-supervivencia: #86a6c8;
     --c-ocio: #e2a066;
@@ -127,7 +130,7 @@ nav.abajo button[aria-current='page'] { color: var(--acento); font-weight: 700; 
 .marca { display: inline-block; width: 10px; height: 10px; flex: none; }
 .btn {
   border: 0; border-radius: 23px; min-height: 46px; padding: 0 20px; font-weight: 600; font-size: 16px;
-  background: var(--acento); color: var(--sobre-acento);
+  background: var(--acento-fondo); color: var(--sobre-acento);
 }
 .btn:disabled { background: var(--linea); color: var(--tinta-2); cursor: not-allowed; }
 .btn.sec { background: var(--tarjeta); color: var(--tinta); border: 1px solid var(--borde); font-weight: 500; }

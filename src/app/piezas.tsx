@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect } from 'preact/hooks';
+import { useEffect, useRef } from 'preact/hooks';
 import { formatEuros, type Cents } from '../core/money';
 import { CATEGORIES, type Category } from '../core/month';
 import type { Concepto } from '../data/db';
@@ -86,14 +86,23 @@ export function Ventana({
   hoja?: boolean;
   children: ComponentChildren;
 }) {
+  const caja = useRef<HTMLDivElement>(null);
+  // Se guarda al pintar por primera vez, antes de que un campo de dentro coja el foco.
+  const antes = useRef(document.activeElement as HTMLElement | null);
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onCerrar();
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [onCerrar]);
+  // Accesibilidad: al abrir, el foco (y VoiceOver) entra en la ventana; al cerrar, vuelve a donde estaba.
+  useEffect(() => {
+    if (caja.current && !caja.current.contains(document.activeElement)) caja.current.focus();
+    const volver = antes.current;
+    return () => { if (volver && document.contains(volver)) volver.focus(); };
+  }, []);
   return (
     <div class={`velo${hoja ? ' hoja' : ''}`} onClick={(e) => e.target === e.currentTarget && onCerrar()}>
-      <div class="modal" role="dialog" aria-modal="true" aria-label={titulo}>
+      <div class="modal" role="dialog" aria-modal="true" aria-label={titulo} ref={caja} tabIndex={-1} style={{ outline: 'none' }}>
         <div class="fila" style={{ alignItems: 'center' }}>
           <h2 class="titulo" style={{ margin: 0 }}>{titulo}</h2>
           <button type="button" class="chip-btn" onClick={onCerrar}>Cerrar</button>

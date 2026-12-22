@@ -130,7 +130,7 @@ function Conceptos({ repo, conceptos, onCerrar }: { repo: Repo; conceptos: Conce
         ))}
       </div>
       <div style={{ display: 'flex', gap: '8px' }}>
-        <input class="campo" placeholder="Concepto nuevo" value={nuevo} maxLength={40}
+        <input class="campo" aria-label="Concepto nuevo" placeholder="Concepto nuevo" value={nuevo} maxLength={40}
           onInput={(e) => setNuevo((e.target as HTMLInputElement).value)}
           onKeyDown={(e) => e.key === 'Enter' && intenta(async () => { await repo.crearConcepto(nuevo, ambito); setNuevo(''); })} />
         <button type="button" class="btn sec" disabled={!nuevo.trim()} onClick={() => intenta(async () => { await repo.crearConcepto(nuevo, ambito); setNuevo(''); })}>Añadir</button>
