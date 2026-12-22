@@ -6,6 +6,9 @@ queden documentados y se puedan probar antes de aplicarlos.
 - `migrations/`: cambios de la base de datos, en orden.
   - `20261222_01_kakebos_y_miembros.sql`: Kakebos y miembros. Compatible con la versión anterior de la app.
   - `20261222_02_acceso_por_kakebo.sql`: el acceso pasa a decidirse por Kakebo. Se aplica a la vez que se publica la app con Kakebos.
+  - `20261222_03_cerrar_disparador.sql`: el disparador de registros no se puede llamar desde la API.
+
+Las tres están aplicadas en la nube desde el 22/12/2026.
 - `functions/avisos/`: avisos de cada mañana, con los de todos los Kakebos de cada persona.
 - `pruebas/`: prueba las migraciones y las reglas de acceso en un PostgreSQL local (`sh supabase/pruebas/correr.sh`, como superusuario). Comprueba, entre otras cosas, que nadie lee ni cambia el Kakebo personal de otra persona.
 
