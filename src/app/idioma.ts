@@ -130,6 +130,9 @@ const CA: Record<string, string> = {
   'Total del año': "Total de l'any", 'Media de los meses con gasto': 'Mitjana dels mesos amb despesa',
   'Ficheros CSV que se abren con Excel, Numbers o Google Sheets. Para el PDF, en la ventana de imprimir elige «Guardar como PDF» (en el iPhone, pellizca la vista previa hacia fuera y comparte).':
     "Fitxers CSV que s'obren amb Excel, Numbers o Google Sheets. Per al PDF, a la finestra d'imprimir tria «Desa com a PDF» (a l'iPhone, pessiga la previsualització cap enfora i comparteix).",
+  'Ficheros CSV que se abren con Excel, Numbers o Google Sheets, y el recuento del año en PDF para guardarlo en Archivos o enviarlo.':
+    "Fitxers CSV que s'obren amb Excel, Numbers o Google Sheets, i el recompte de l'any en PDF per desar-lo a Fitxers o enviar-lo.",
+  'Guardar o compartir el PDF': 'Desar o compartir el PDF', 'Creando el PDF…': 'Creant el PDF…', 'No se ha podido crear el PDF.': "No s'ha pogut crear el PDF.",
   'Recuento del año en PDF': "Recompte de l'any en PDF", 'La copia completa de todos tus datos está en Ajustes › Copia de tus datos.': 'La còpia completa de totes les teves dades és a Ajustos › Còpia de les teves dades.',
   'Toca un mes para verlo.': 'Toca un mes per veure’l.',
 

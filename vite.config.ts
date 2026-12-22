@@ -11,7 +11,8 @@ function trabajadorSinConexion(): Plugin {
     name: 'trabajador-sin-conexion',
     apply: 'build',
     generateBundle(_opts, bundle) {
-      const ficheros = Object.keys(bundle).filter((f) => !f.endsWith('.map') && f !== 'pruebas.html' && !f.includes('pruebas'));
+      // Fuera: piezas opcionales de jsPDF que la app no usa (html2canvas, purify, canvg).
+      const ficheros = Object.keys(bundle).filter((f) => !f.endsWith('.map') && !f.includes('pruebas') && !/html2canvas|purify|index\.es/.test(f));
       const publicos = ['manifest.webmanifest', 'icono-192.png', 'icono-512.png', 'apple-touch-icon.png', 'favicon.png'];
       const lista = ['./', ...ficheros.map((f) => './' + f), ...publicos.map((f) => './' + f)];
       const version = createHash('sha256').update(lista.join('|')).digest('hex').slice(0, 12);

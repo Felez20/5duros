@@ -11,6 +11,7 @@ import { ahorroAnual, categoriasDelAnio, cierreDe, conceptoPorMes, resumenAnual,
 import type { Concepto, Gasto } from '../data/db';
 import { useLive, type Repo } from '../data/repo';
 import { Anillo100, BarrasCategoria, BarrasMes } from './graficos';
+import { entregarPdf, pdfAnual } from './pdf';
 import { Euros, Ventana } from './piezas';
 import { AMBITO, CATEGORIA, MESES, capital, rangoCorto } from './textos';
 
@@ -39,7 +40,7 @@ export function Informes({ repo, datos, conceptos, gastos, hoy, redondeo, ancha 
       {sec === 'anio' && <Recuento repo={repo} datos={datos} year={year} redondeo={redondeo} ancha={ancha} />}
       {sec === 'vigilados' && <Vigilados repo={repo} datos={datos} conceptos={conceptos} year={year} hoy={hoy} redondeo={redondeo} />}
       {sec === 'historial' && <Historial repo={repo} datos={datos} year={year} redondeo={redondeo} />}
-      {sec === 'exportar' && <Exportar datos={datos} conceptos={conceptos} gastos={gastos} year={year} onPdf={() => { setSec('anio'); setTimeout(() => window.print(), 300); }} />}
+      {sec === 'exportar' && <Exportar key={year} repo={repo} datos={datos} conceptos={conceptos} gastos={gastos} year={year} />}
     </div>
   );
 }
@@ -249,7 +250,19 @@ function descargar(nombre: string, filas: string[][]) {
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
 }
 
-function Exportar({ datos, conceptos, gastos, year, onPdf }: { datos: Datos; conceptos: Concepto[]; gastos: Gasto[]; year: number; onPdf: () => void }) {
+function Exportar({ repo, datos, conceptos, gastos, year }: { repo: Repo; datos: Datos; conceptos: Concepto[]; gastos: Gasto[]; year: number }) {
+  const [pdf, setPdf] = useState<File | null>(null);
+  const [preparando, setPreparando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const prepararPdf = async () => {
+    setPreparando(true); setError(null);
+    try {
+      const anio = await repo.db.anios.get(String(year));
+      const metas = (await repo.db.metas.where('anio').equals(year).toArray()).filter((m) => !m.borrado);
+      setPdf(await pdfAnual(datos, year, anio, metas, [...PREGUNTAS_OPCION, ...PREGUNTAS_ABIERTAS].map(([k, q]) => ({ k, q }))));
+    } catch { setError('No se ha podido crear el PDF.'); }
+    setPreparando(false);
+  };
   const nombre = new Map(conceptos.map((c) => [c.id, c.nombre]));
   const gastosCsv = () => descargar(`5duros-gastos-${year}.csv`, [
     ['Fecha', 'Mes Kakebo', 'Categoría', 'Concepto', 'Descripción', 'Importe (€)'],
@@ -264,10 +277,15 @@ function Exportar({ datos, conceptos, gastos, year, onPdf }: { datos: Datos; con
   ]);
   return (
     <div class="tarjeta pad" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-      <div class="muted" style={{ fontSize: '13px' }}>Ficheros CSV que se abren con Excel, Numbers o Google Sheets. Para el PDF, en la ventana de imprimir elige «Guardar como PDF» (en el iPhone, pellizca la vista previa hacia fuera y comparte).</div>
+      <div class="muted" style={{ fontSize: '13px' }}>Ficheros CSV que se abren con Excel, Numbers o Google Sheets, y el recuento del año en PDF para guardarlo en Archivos o enviarlo.</div>
       <button type="button" class="btn sec" onClick={gastosCsv}>Gastos de {year} (CSV)</button>
       <button type="button" class="btn sec" onClick={mesesCsv}>Resumen de los meses de {year} (CSV)</button>
-      <button type="button" class="btn sec" onClick={onPdf}>Recuento del año en PDF</button>
+      {pdf ? (
+        <button type="button" class="btn" onClick={() => entregarPdf(pdf)}>Guardar o compartir el PDF</button>
+      ) : (
+        <button type="button" class="btn sec" disabled={preparando} onClick={prepararPdf}>{preparando ? 'Creando el PDF…' : 'Recuento del año en PDF'}</button>
+      )}
+      {error && <div class="aviso" role="alert">{error}</div>}
       <div class="muted" style={{ fontSize: '12px' }}>La copia completa de todos tus datos está en Ajustes › Copia de tus datos.</div>
     </div>
   );

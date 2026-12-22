@@ -30,6 +30,7 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
     "dexie": "^4.4.7",
+    "jspdf": "^4.2.1",
     "preact": "^11.3.0"
   }
 }
