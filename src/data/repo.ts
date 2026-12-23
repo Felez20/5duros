@@ -21,6 +21,7 @@ import {
   arrastreDesde,
   budgetDeBorrador,
   fijosDe,
+  fijosParaBorrador,
   ingresosNormales,
   mesAnterior,
   mesSiguiente,
@@ -39,6 +40,8 @@ import {
   type Ajustes,
   type Anio,
   type Imprevisto,
+  type EstimarFijo,
+  type FrecuenciaFijo,
   type ConceptScope,
   type Concepto,
   type Gasto,
@@ -264,9 +267,10 @@ export class Repo {
         for (const i of ingresosNormales(d, prevId)) {
           await this.db.ingresos.add({ ...base(), mes_id: id, fecha: km.start, concepto: i.concepto, importe: i.importe, origen: 'normal', destino: null });
         }
-        for (const f of fijosDe(d, prevId).filter((f) => !f.compra_id && !f.imprevisto_id)) {
-          await this.db.fijos.add({ ...base(), mes_id: id, concepto_id: f.concepto_id, importe: f.importe, tipo: f.tipo, real: null, gasto_diferencia_id: null, compra_id: null });
-        }
+      }
+      // Gastos fijos: mensuales del mes anterior y los de cada 2 meses de hace dos (F2.1)
+      for (const f of fijosParaBorrador(d, id)) {
+        await this.db.fijos.add({ ...base(), mes_id: id, ...f, real: null, gasto_diferencia_id: null, compra_id: null });
       }
       // Ingresos inesperados guardados para este mes (RN13)
       for (const i of d.ingresos.filter((x) => !x.borrado && x.origen === 'inesperado' && x.destino === 'mes_siguiente' && x.mes_id === prevId)) {
@@ -310,13 +314,17 @@ export class Repo {
     }
   }
 
-  async guardarFijo(mes: MesId, fijo: { id?: string; concepto_id: string; importe: Cents; tipo: 'invariable' | 'estimado' }): Promise<void> {
+  async guardarFijo(mes: MesId, fijo: { id?: string; concepto_id: string; importe: Cents; tipo: 'invariable' | 'estimado'; frecuencia?: FrecuenciaFijo; estimar?: EstimarFijo }): Promise<void> {
     await this.mesEditable(mes);
     if (!(fijo.importe > 0)) throw new RuleError('RN2', 'el importe debe ser mayor que cero');
+    // Frecuencia y forma de estimar solo tienen sentido en los estimados
+    const extra = fijo.tipo === 'estimado'
+      ? { frecuencia: fijo.frecuencia ?? 'mensual', estimar: fijo.estimar ?? 'media3' }
+      : { frecuencia: undefined, estimar: undefined };
     if (fijo.id) {
-      await this.db.fijos.update(fijo.id, { concepto_id: fijo.concepto_id, importe: fijo.importe, tipo: fijo.tipo, modificado: nowIso() });
+      await this.db.fijos.update(fijo.id, { concepto_id: fijo.concepto_id, importe: fijo.importe, tipo: fijo.tipo, ...extra, modificado: nowIso() });
     } else {
-      await this.db.fijos.add({ ...base(), mes_id: mes, concepto_id: fijo.concepto_id, importe: fijo.importe, tipo: fijo.tipo, real: null, gasto_diferencia_id: null, compra_id: null });
+      await this.db.fijos.add({ ...base(), mes_id: mes, concepto_id: fijo.concepto_id, importe: fijo.importe, tipo: fijo.tipo, ...extra, real: null, gasto_diferencia_id: null, compra_id: null });
     }
   }
 

@@ -84,7 +84,15 @@ export interface GastoFijo extends Synced {
   /** Previsión de imprevistos de la que viene (RN10); su nombre se muestra en lugar del concepto */
   imprevisto_id?: string | null;
   nombre?: string | null;
+  /** Solo estimados: cada cuánto llega la factura (por defecto, mensual). */
+  frecuencia?: FrecuenciaFijo;
+  /** Solo estimados: cómo se propone el importe al preparar el mes (por defecto, media). */
+  estimar?: EstimarFijo;
 }
+
+export type FrecuenciaFijo = 'mensual' | 'bimestral';
+/** media3 = media de las 3 últimas facturas reales; mismo_mes = media del mismo mes de los últimos 3 años. */
+export type EstimarFijo = 'media3' | 'mismo_mes';
 
 /** Año Kakebo (F1.1, F7.5): compromiso firmado y cuestionario final. */
 export interface Anio extends Synced {
