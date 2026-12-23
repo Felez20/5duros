@@ -4,6 +4,7 @@
  */
 import { useState } from 'preact/hooks';
 import { addDays, firstUsableMonth, formatDate, isoWeekday, weekOfDate, type LocalDate } from '../core/calendar';
+import { festivosEntre } from '../core/festivos';
 import { parseEuros, type Cents } from '../core/money';
 import { CATEGORIES } from '../core/month';
 import { mesId } from '../data/db';
@@ -295,6 +296,8 @@ function Calendario({ p, id, dias, notas }: {
   const [tarea, setTarea] = useState(true);
   const fechas: LocalDate[] = [];
   for (let f = month.start; f <= month.end; f = addDays(f, 1)) fechas.push(f);
+  // Festivos de Barcelona que pone la app; si ya marcaste ese día como festivo, manda tu marca.
+  const auto = festivosEntre(month.start, month.end).filter((f) => !dias.some((d) => d.fecha === f.fecha && d.tipo === 'festivo'));
   return (
     <div class={p.ancha ? 'resumen3' : ''} style={p.ancha ? { gridTemplateColumns: '3fr 2fr' } : { display: 'flex', flexDirection: 'column', gap: '10px' }}>
       <div class="tarjeta pad">
@@ -302,7 +305,8 @@ function Calendario({ p, id, dias, notas }: {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: '4px', textAlign: 'center' }}>
           {DIAS_CORTOS.map((d) => <div key={d} class="muted" style={{ fontSize: '12px' }}>{d}</div>)}
           {fechas.map((f) => {
-            const marcas = dias.filter((d) => d.fecha === f);
+            const fa = auto.find((x) => x.fecha === f);
+            const marcas: { tipo: keyof typeof TIPO_DIA }[] = [...(fa ? [{ tipo: 'festivo' as const }] : []), ...dias.filter((d) => d.fecha === f)];
             const otroMes = Number(f.slice(5, 7)) !== month.month;
             return (
               <button type="button" key={f} onClick={() => setDia(f)} aria-label={`${diaCorto(f)}${marcas.length ? ', ' + marcas.map((m) => TIPO_DIA[m.tipo]).join(', ') : ''}`}
@@ -313,14 +317,20 @@ function Calendario({ p, id, dias, notas }: {
           })}
         </div>
         <div class="muted" style={{ fontSize: '12px', marginTop: '6px' }}>● festivo · ▲ vacaciones · ★ celebración. Toca un día para marcarlo.</div>
-        {dias.length > 0 && (
+        {dias.length + auto.length > 0 && (
           <div class="lista" style={{ marginTop: '6px' }}>
-            {[...dias].sort((a, b) => a.fecha.localeCompare(b.fecha)).map((d) => (
-              <div class="item" key={d.id} style={{ fontSize: '13px' }}>
-                <span>{MARCA_DIA[d.tipo]} {capital(diaCorto(d.fecha))} · {TIPO_DIA[d.tipo]}{d.texto ? `: ${d.texto}` : ''}</span>
-                <button type="button" class="chip-btn" onClick={() => p.repo.quitarLinea('dias', d.id)} aria-label="Quitar marca">✕</button>
-              </div>
-            ))}
+            {[...auto.map((a) => ({ a, fecha: a.fecha })), ...dias.map((d) => ({ d, fecha: d.fecha }))]
+              .sort((x, y) => x.fecha.localeCompare(y.fecha))
+              .map((x) => 'a' in x ? (
+                <div class="item" key={`auto-${x.a.fecha}`} style={{ fontSize: '13px' }}>
+                  <span>{MARCA_DIA.festivo} {capital(diaCorto(x.a.fecha))} · <span>{x.a.nombre}</span>{x.a.local && <span class="muted"> · Barcelona</span>}{!x.a.oficial && <span class="muted"> · previsto</span>}</span>
+                </div>
+              ) : (
+                <div class="item" key={x.d.id} style={{ fontSize: '13px' }}>
+                  <span>{MARCA_DIA[x.d.tipo]} {capital(diaCorto(x.d.fecha))} · {TIPO_DIA[x.d.tipo]}{x.d.texto ? `: ${x.d.texto}` : ''}</span>
+                  <button type="button" class="chip-btn" onClick={() => p.repo.quitarLinea('dias', x.d.id)} aria-label="Quitar marca">✕</button>
+                </div>
+              ))}
           </div>
         )}
       </div>
