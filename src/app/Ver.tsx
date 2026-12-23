@@ -86,13 +86,20 @@ export function Ver(p: Props) {
   );
 }
 
-function MonederoCaja({ p, fecha, grande }: { p: Props; fecha: LocalDate; grande?: boolean }) {
+/**
+ * Queda para acabar el mes: baja con cada gasto. Es lo que queda del monedero
+ * de la semana, que arrastra lo que sobró de las anteriores.
+ * `conInicio`: añade con cuánto empezó la semana (en iPad y ordenador va en
+ * su propio recuadro).
+ */
+function MonederoCaja({ p, fecha, grande, conInicio = true }: { p: Props; fecha: LocalDate; grande?: boolean; conInicio?: boolean }) {
   const s = vistaSemana(p.expenses, fecha, p.presupuesto);
   const m = s.monedero;
+  const mes = MESES[s.month.month - 1];
   const pct = m.inicio && m.inicio > 0 ? Math.min(100, Math.round((m.gastado / m.inicio) * 100)) : 0;
   return (
     <div style={{ textAlign: grande ? 'center' : 'left' }}>
-      <div class="muted" style={{ fontSize: '12px' }}>Monedero de la semana {s.week.index}</div>
+      <div class="muted" style={{ fontSize: '12px' }}>{`Queda para acabar ${mes}`}</div>
       {m.quedan === null ? (
         <>
           <div class="cifra" style={{ fontSize: '26px' }}>Gastado <Euros c={m.gastado} redondeo={p.redondeo} /></div>
@@ -100,8 +107,10 @@ function MonederoCaja({ p, fecha, grande }: { p: Props; fecha: LocalDate; grande
         </>
       ) : (
         <>
-          <div class="cifra quedan" style={{ fontSize: grande ? '32px' : '26px' }}>Quedan <Euros c={m.quedan} redondeo={p.redondeo} /></div>
-          <div class="muted" style={{ fontSize: '12px' }}>Gastado <Euros c={m.gastado} redondeo={p.redondeo} /> de <Euros c={m.inicio} redondeo={p.redondeo} /></div>
+          <div class="cifra quedan" style={{ fontSize: grande ? '32px' : '26px' }}><Euros c={m.quedan} redondeo={p.redondeo} /></div>
+          {conInicio && (
+            <div class="muted" style={{ fontSize: '12px' }}>{`Semana ${s.week.index}: empezaste con`} <Euros c={m.inicio} redondeo={p.redondeo} /> · gastado <Euros c={m.gastado} redondeo={p.redondeo} /></div>
+          )}
           <div class="barra" style={{ marginTop: '8px' }} role="img" aria-label={`${pct} % gastado`}><div style={{ width: `${pct}%` }} /></div>
         </>
       )}
@@ -199,15 +208,17 @@ function SemanaAncha(p: Props & { fecha: LocalDate }) {
   return (
     <>
       <div class="resumen3">
-        <div class="tarjeta"><MonederoCaja p={p} fecha={p.fecha} /></div>
+        <div class="tarjeta"><MonederoCaja p={p} fecha={p.fecha} conInicio={false} /></div>
         <div class="tarjeta">
           <div class="muted" style={{ fontSize: '12px' }}>Gastado esta semana</div>
           <div class="cifra"><Euros c={total} redondeo={p.redondeo} /></div>
         </div>
         <div class="tarjeta">
-          <div class="muted" style={{ fontSize: '12px' }}>{capital(MESES[mes.month.month - 1])} · disponible del mes</div>
-          <div class="cifra"><Euros c={mes.disponible} redondeo={p.redondeo} /></div>
-          <div class="muted" style={{ fontSize: '12px' }}>④ <Euros c={mes.presupuesto} redondeo={p.redondeo} /> · gastado <Euros c={mes.gastado} redondeo={p.redondeo} /></div>
+          <div class="muted" style={{ fontSize: '12px' }}>{`Disponible al empezar la semana ${s.week.index}`}</div>
+          {s.monedero.inicio === null
+            ? <div class="cifra">Presupuesto pendiente</div>
+            : <div class="cifra"><Euros c={s.monedero.inicio} redondeo={p.redondeo} /></div>}
+          <div class="muted" style={{ fontSize: '12px' }}>{`④ de ${MESES[mes.month.month - 1]}`} <Euros c={mes.presupuesto} redondeo={p.redondeo} /></div>
         </div>
       </div>
       <div class="tarjeta" style={{ padding: '6px 14px' }}>
