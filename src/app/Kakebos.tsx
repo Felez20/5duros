@@ -27,7 +27,7 @@ export function SelectorKakebo({ srv }: { srv: ServicioNube }) {
       <button type="button" class="kakebo-btn" onClick={() => setAbrir(true)} aria-haspopup="dialog"
         aria-label={`Kakebo abierto: ${nombreVisible(actual)}. Cambiar de Kakebo`}>
         <span class="kakebo-punto" style={{ background: colorDe(actual) }} aria-hidden="true" />
-        <span>{nombreVisible(actual)}</span>
+        <span class="kakebo-nombre">{nombreVisible(actual)}</span>
         <span aria-hidden="true" class="muted">▾</span>
       </button>
       {abrir && (
