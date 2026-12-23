@@ -12,7 +12,7 @@ import { formatEuros } from '../core/money';
 import type { Concepto, Gasto } from '../data/db';
 import { CATEGORIA, DIAS_CORTOS, MESES, capital, diaCorto, rangoCorto } from './textos';
 import { Euros, Marca, catColor } from './piezas';
-import { maxCategoria, vistaMes, vistaSemana, type PresuFn } from './vista';
+import { estimadoSemana, maxCategoria, vistaSemana, type PresuFn } from './vista';
 import type { Repo } from '../data/repo';
 import type { Datos } from '../data/cuentas';
 import { MesPanel } from './Mes';
@@ -191,11 +191,13 @@ function SemanaMovil(p: Props & { fecha: LocalDate }) {
 
 function SemanaAncha(p: Props & { fecha: LocalDate }) {
   const s = vistaSemana(p.expenses, p.fecha, p.presupuesto);
-  const mes = vistaMes(p.expenses, p.fecha, p.presupuesto);
   const [celda, setCelda] = useState<{ cat: Category; fecha: LocalDate }>({ cat: 'supervivencia', fecha: p.hoy >= s.week.start && p.hoy <= s.week.end ? p.hoy : s.week.start });
   const items = p.gastos.filter((g) => g.fecha === celda.fecha && g.categoria === celda.cat);
   const total = s.porDia.reduce((a, d) => a + d.total, 0);
   const sig = s.monedero.quedan;
+  const estimado = s.monedero.inicio === null ? null : estimadoSemana(s.monedero.inicio, s.week.index, s.month.weeks.length);
+  const pasado = estimado !== null && total > Math.max(0, estimado);
+  const pctEst = estimado === null ? 0 : pasado ? 100 : estimado > 0 ? Math.round((total / estimado) * 100) : 0;
   return (
     <>
       <div class="resumen3">
@@ -203,13 +205,21 @@ function SemanaAncha(p: Props & { fecha: LocalDate }) {
         <div class="tarjeta">
           <div class="muted" style={{ fontSize: '12px' }}>Gastado esta semana</div>
           <div class="cifra"><Euros c={total} redondeo={p.redondeo} /></div>
+          {estimado !== null && (
+            <div class={`barra${pasado ? ' pasada' : ''}`} style={{ marginTop: '8px' }} role="img"
+              aria-label={pasado ? 'Te has pasado del estimado de la semana' : `${pctEst} % del estimado de la semana`}>
+              <div style={{ width: `${pctEst}%` }} />
+            </div>
+          )}
         </div>
         <div class="tarjeta">
           <div class="muted" style={{ fontSize: '12px' }}>{`Disponible al empezar la semana ${s.week.index}`}</div>
           {s.monedero.inicio === null
             ? <div class="cifra">Presupuesto pendiente</div>
             : <div class="cifra"><Euros c={s.monedero.inicio} redondeo={p.redondeo} /></div>}
-          <div class="muted" style={{ fontSize: '12px' }}>{`④ de ${MESES[mes.month.month - 1]}`} <Euros c={mes.presupuesto} redondeo={p.redondeo} /></div>
+          {estimado !== null && (
+            <div class="muted" style={{ fontSize: '12px' }}>Estimado para gastar esta semana: <Euros c={estimado} redondeo={p.redondeo} /></div>
+          )}
         </div>
       </div>
       <div class="tarjeta" style={{ padding: '6px 14px' }}>

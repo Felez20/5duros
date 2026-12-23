@@ -103,6 +103,16 @@ export function vistaSemana(expenses: readonly Expense[], date: LocalDate, presu
   };
 }
 
+/**
+ * Estimado para gastar en una semana (adaptación digital, no está en el libro):
+ * lo que hay al empezar la semana ÷ semanas que quedan del mes, contando esta.
+ * Se redondea hacia cero al céntimo; en la última semana es todo lo que queda.
+ */
+export function estimadoSemana(inicio: Cents, semanaIndex: number, semanasDelMes: number): Cents {
+  const quedan = Math.max(1, semanasDelMes - semanaIndex + 1);
+  return Math.trunc(inicio / quedan);
+}
+
 export function maxCategoria(t: CategoryTotals): Cents {
   return Math.max(1, ...CATEGORIES.map((c: Category) => t[c]));
 }
