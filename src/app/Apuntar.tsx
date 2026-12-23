@@ -201,11 +201,11 @@ function ApuntarGasto({
       {selector}
 
       <div class="fila">
-        <span class="muted" style={{ fontSize: '13px' }}>Queda para acabar el mes</span>
+        <span class="muted" style={{ fontSize: '13px' }}>Monedero de la semana</span>
         {m.quedan === null ? (
           <span class="muted">Presupuesto pendiente</span>
         ) : (
-          <b class="quedan"><Euros c={m.quedan} redondeo={redondeo} /></b>
+          <b class="quedan">Quedan <Euros c={m.quedan} redondeo={redondeo} /></b>
         )}
       </div>
 
