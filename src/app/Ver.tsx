@@ -69,7 +69,7 @@ export function Ver(p: Props) {
             <button type="button" class="chip-btn" style={{ marginLeft: '4px' }} onClick={() => setFecha(p.hoy)}>Hoy</button>
           )}
         </div>
-        <div class="seg" role="group" aria-label="Periodo" style={{ minWidth: p.ancha ? '340px' : '100%' }}>
+        <div class="seg" role="group" aria-label="Periodo" style={{ minWidth: p.ancha ? '380px' : '100%' }}>
           {(['dia', 'semana', 'mes', 'anio'] as Periodo[]).map((k) => (
             <button type="button" key={k} aria-pressed={periodo === k} onClick={() => setPeriodo(k)}>
               {k === 'dia' ? 'Día' : k === 'semana' ? 'Semana' : k === 'mes' ? 'Mes' : 'Año'}
