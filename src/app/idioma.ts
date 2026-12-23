@@ -79,6 +79,11 @@ const CA: Record<string, string> = {
   '① Total ingresos': '① Total ingressos', '② Total gastos fijos': '② Total despeses fixes',
   '② Pagos fijos del mes. Marca «estimado» los que varían (luz, agua…): cuando llegue la factura podrás poner el importe real. Toca uno para cambiarlo.':
     "② Pagaments fixos del mes. Marca «estimat» els que varien (llum, aigua…): quan arribi la factura podràs posar l'import real. Toca'n un per canviar-lo.",
+  'Año Nuevo': "Cap d'Any", 'Reyes': 'Reis', 'Viernes Santo': 'Divendres Sant', 'Lunes de Pascua': 'Dilluns de Pasqua',
+  'Fiesta del Trabajo': 'Festa del Treball', 'Segunda Pascua': 'Segona Pasqua', 'Sant Joan': 'Sant Joan', 'Asunción': "L'Assumpció",
+  'Diada Nacional de Cataluña': 'Diada Nacional de Catalunya', 'La Mercè': 'La Mercè', 'Fiesta Nacional de España': "Festa Nacional d'Espanya",
+  'Todos los Santos': 'Tots Sants', 'Día de la Constitución': 'Dia de la Constitució', 'Inmaculada': 'La Puríssima', 'Navidad': 'Nadal', 'Sant Esteve': 'Sant Esteve',
+  '· Barcelona': '· Barcelona', '· previsto': '· previst',
   'Mensual': 'Mensual', 'Cada 2 meses': 'Cada 2 mesos', 'Media de las 3 últimas facturas': 'Mitjana de les 3 últimes factures',
   'Media del mismo mes (últimos 3 años)': 'Mitjana del mateix mes (últims 3 anys)', 'Cada cuánto llega la factura': 'Cada quant arriba la factura',
   'Importe propuesto el próximo mes': 'Import proposat el mes vinent',
