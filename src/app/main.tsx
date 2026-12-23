@@ -2,12 +2,16 @@ import { render } from 'preact';
 import { KakeboDB } from '../data/db';
 import { kakeboActual, nombreBD } from '../data/kakebos';
 import { Repo } from '../data/repo';
+import { esApk, modoTinta } from '../tinta/modo';
 import { App } from './App';
 import './app.css';
 
 // Cada Kakebo tiene su base de datos local; se abre la del Kakebo elegido.
 const repo = new Repo(new KakeboDB(nombreBD(kakeboActual())));
-repo.init().then(() => render(<App repo={repo} />, document.getElementById('app')!));
+const raiz = document.getElementById('app')!;
+// Modo tinta (Mudita Kompakt, K1): otra pantalla con los mismos datos y cálculos.
+if (modoTinta()) repo.init().then(() => import('../tinta/arranque')).then((m) => m.arrancar(repo, raiz));
+else repo.init().then(() => render(<App repo={repo} />, raiz));
 
 // Sin zoom en iPhone y iPad (decisión de Miquel). Safari no siempre hace caso
 // al viewport ni al CSS, así que: el pellizco se cancela, y el segundo toque
@@ -39,7 +43,8 @@ repo.init().then(() => render(<App repo={repo} />, document.getElementById('app'
 navigator.storage?.persist?.().catch(() => undefined);
 
 // App sin conexión: el trabajador guarda la app en el dispositivo.
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+// Dentro del APK la app ya va en el teléfono: no hace falta el trabajador.
+if ('serviceWorker' in navigator && import.meta.env.PROD && !esApk()) {
   navigator.serviceWorker.register('./sw.js').then((reg) => {
     const avisar = (w: ServiceWorker) => window.dispatchEvent(new CustomEvent('nueva-version', { detail: w }));
     if (reg.waiting && navigator.serviceWorker.controller) avisar(reg.waiting);

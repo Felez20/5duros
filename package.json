@@ -19,6 +19,7 @@
   },
   "homepage": "https://github.com/Felez20/5duros#readme",
   "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
     "@preact/preset-vite": "^2.10.6",
     "fake-indexeddb": "^6.2.9",
     "typescript": "^7.1.2",
@@ -28,6 +29,8 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
     "@supabase/supabase-js": "^2.121.0",
     "dexie": "^4.4.7",
     "jspdf": "^4.2.1",

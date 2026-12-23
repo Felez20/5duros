@@ -1,0 +1,82 @@
+name: APK para Mudita Kompakt
+
+# Construye la app de Android (modo tinta, decisión K1) sin herramientas en el
+# ordenador de nadie. En main publica la versión buena («kompakt»); en las
+# ramas de trabajo, una de prueba («kompakt-prueba»).
+on:
+  push:
+    paths: ['src/**', 'android/**', 'public/**', 'index.html', 'package*.json', 'capacitor.config.json', 'vite.config.ts', '.github/workflows/apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx cap sync android
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      # Firma: si el repositorio tiene los secretos FIRMA_APK (el fichero en base64)
+      # y FIRMA_APK_CLAVE, se usa siempre la misma y cada versión se instala encima
+      # de la anterior. Sin ellos se crea una firma de un solo uso: para instalar
+      # una versión nueva hay que desinstalar antes la anterior (los datos vuelven
+      # de la nube al entrar).
+      - name: Preparar la firma
+        env:
+          FIRMA_APK: ${{ secrets.FIRMA_APK }}
+          FIRMA_APK_CLAVE: ${{ secrets.FIRMA_APK_CLAVE }}
+        run: |
+          if [ -n "$FIRMA_APK" ] && [ -n "$FIRMA_APK_CLAVE" ]; then
+            echo "$FIRMA_APK" | base64 -d > "$RUNNER_TEMP/firma.jks"
+            CLAVE="$FIRMA_APK_CLAVE"
+          else
+            CLAVE=$(openssl rand -hex 24)
+            keytool -genkeypair -keystore "$RUNNER_TEMP/firma.jks" -storetype PKCS12 -alias 5duros -keyalg RSA -keysize 3072 \
+              -validity 15000 -storepass "$CLAVE" -keypass "$CLAVE" -dname "CN=5Duros, C=ES"
+            echo "::warning::APK firmado con una firma de un solo uso (faltan los secretos FIRMA_APK y FIRMA_APK_CLAVE)."
+          fi
+          echo "::add-mask::$CLAVE"
+          echo "FIRMA_FICHERO=$RUNNER_TEMP/firma.jks" >> "$GITHUB_ENV"
+          echo "FIRMA_CLAVE=$CLAVE" >> "$GITHUB_ENV"
+      - name: Compilar el APK
+        working-directory: android
+        env:
+          NUMERO_VERSION: ${{ github.run_number }}
+        run: ./gradlew assembleRelease --no-daemon
+      - name: Preparar el fichero
+        run: cp android/app/build/outputs/apk/release/app-release.apk 5duros-kompakt.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 5duros-kompakt
+          path: 5duros-kompakt.apk
+      - name: Publicar para descargar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${GITHUB_REF}" = "refs/heads/main" ]; then
+            TAG=kompakt; TITULO="五Duros para Mudita Kompakt"; PRUEBA=""
+          else
+            TAG=kompakt-prueba; TITULO="五Duros para Mudita Kompakt (prueba)"; PRUEBA="--prerelease"
+          fi
+          NOTAS="Versión 1.0.${{ github.run_number }} de ${GITHUB_REF_NAME} ($(date -u +%Y-%m-%d)). Se instala con Mudita Center: Gestionar archivos › Instaladores de apps."
+          git tag -f "$TAG" && git push -f origin "refs/tags/$TAG"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" $PRUEBA --title "$TITULO" --notes "$NOTAS" --verify-tag
+          gh release edit "$TAG" --notes "$NOTAS"
+          gh release upload "$TAG" 5duros-kompakt.apk --clobber
