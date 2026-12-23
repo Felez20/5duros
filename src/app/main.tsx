@@ -9,10 +9,16 @@ import './app.css';
 const repo = new Repo(new KakeboDB(nombreBD(kakeboActual())));
 repo.init().then(() => render(<App repo={repo} />, document.getElementById('app')!));
 
-// Sin zoom al tocar dos veces en iPhone y iPad. El CSS (touch-action) no
-// siempre basta en la app instalada, así que el segundo toque rápido en el
-// mismo sitio se convierte en un toque normal. No afecta al pellizco para
-// ampliar, a los desplazamientos ni a los campos de texto.
+// Sin zoom en iPhone y iPad (decisión de Miquel). Safari no siempre hace caso
+// al viewport ni al CSS, así que: el pellizco se cancela, y el segundo toque
+// rápido en el mismo sitio se convierte en un toque normal. No afecta a los
+// desplazamientos ni a los campos de texto.
+{
+  const sinZoom = (e: Event) => e.preventDefault();
+  document.addEventListener('gesturestart', sinZoom, { passive: false });
+  document.addEventListener('gesturechange', sinZoom, { passive: false });
+  document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+}
 {
   let ultimo = 0, x0 = 0, y0 = 0, ux = 0, uy = 0;
   document.addEventListener('touchstart', (e) => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; }, { passive: true });
