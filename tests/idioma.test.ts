@@ -12,6 +12,8 @@ describe('Catalán', () => {
     expect(traducirTexto('RN14: ese mes está cerrado; corrige con un apunte en el mes en curso')).toBe('aquest mes està tancat; corregeix-ho amb un apunt al mes en curs');
     expect(traducirTexto('4 de abril')).toBe("4 d'abril");
     expect(traducirTexto('X 23')).toBe('Dc 23');
+    expect(traducirTexto('Disponible al empezar la semana 2')).toBe('Disponible en començar la setmana 2');
+    expect(traducirTexto('④ de abril')).toBe("④ d'abril");
   });
   it('no toca importes ni lo que no conoce', () => {
     expect(traducirTexto('1.250,00 €')).toBe('1.250,00 €');

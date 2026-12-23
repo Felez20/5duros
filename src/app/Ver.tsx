@@ -205,9 +205,11 @@ function SemanaAncha(p: Props & { fecha: LocalDate }) {
           <div class="cifra"><Euros c={total} redondeo={p.redondeo} /></div>
         </div>
         <div class="tarjeta">
-          <div class="muted" style={{ fontSize: '12px' }}>{capital(MESES[mes.month.month - 1])} · disponible del mes</div>
-          <div class="cifra"><Euros c={mes.disponible} redondeo={p.redondeo} /></div>
-          <div class="muted" style={{ fontSize: '12px' }}>④ <Euros c={mes.presupuesto} redondeo={p.redondeo} /> · gastado <Euros c={mes.gastado} redondeo={p.redondeo} /></div>
+          <div class="muted" style={{ fontSize: '12px' }}>{`Disponible al empezar la semana ${s.week.index}`}</div>
+          {s.monedero.inicio === null
+            ? <div class="cifra">Presupuesto pendiente</div>
+            : <div class="cifra"><Euros c={s.monedero.inicio} redondeo={p.redondeo} /></div>}
+          <div class="muted" style={{ fontSize: '12px' }}>{`④ de ${MESES[mes.month.month - 1]}`} <Euros c={mes.presupuesto} redondeo={p.redondeo} /></div>
         </div>
       </div>
       <div class="tarjeta" style={{ padding: '6px 14px' }}>
