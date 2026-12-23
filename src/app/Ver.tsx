@@ -91,7 +91,7 @@ function MonederoCaja({ p, fecha, grande }: { p: Props; fecha: LocalDate; grande
   const m = s.monedero;
   const pct = m.inicio && m.inicio > 0 ? Math.min(100, Math.round((m.gastado / m.inicio) * 100)) : 0;
   return (
-    <div style={{ textAlign: grande ? 'center' : 'left' }}>
+    <div class="monedero-caja" style={{ textAlign: grande ? 'center' : 'left' }}>
       <div class="muted" style={{ fontSize: '12px' }}>Monedero de la semana {s.week.index}</div>
       {m.quedan === null ? (
         <>
@@ -102,7 +102,7 @@ function MonederoCaja({ p, fecha, grande }: { p: Props; fecha: LocalDate; grande
         <>
           <div class="cifra quedan" style={{ fontSize: grande ? '32px' : '26px' }}>Quedan <Euros c={m.quedan} redondeo={p.redondeo} /></div>
           <div class="muted" style={{ fontSize: '12px' }}>Gastado <Euros c={m.gastado} redondeo={p.redondeo} /> de <Euros c={m.inicio} redondeo={p.redondeo} /></div>
-          <div class="barra" style={{ marginTop: '8px' }} role="img" aria-label={`${pct} % gastado`}><div style={{ width: `${pct}%` }} /></div>
+          <div class="pie-barra"><div class="barra" role="img" aria-label={`${pct} % gastado`}><div style={{ width: `${pct}%` }} /></div></div>
         </>
       )}
     </div>
@@ -206,9 +206,11 @@ function SemanaAncha(p: Props & { fecha: LocalDate }) {
           <div class="muted" style={{ fontSize: '12px' }}>Gastado esta semana</div>
           <div class="cifra"><Euros c={total} redondeo={p.redondeo} /></div>
           {estimado !== null && (
-            <div class={`barra${pasado ? ' pasada' : ''}`} style={{ marginTop: '8px' }} role="img"
-              aria-label={pasado ? 'Te has pasado del estimado de la semana' : `${pctEst} % del estimado de la semana`}>
-              <div style={{ width: `${pctEst}%` }} />
+            <div class="pie-barra">
+              <div class={`barra${pasado ? ' pasada' : ''}`} role="img"
+                aria-label={pasado ? 'Te has pasado del estimado de la semana' : `${pctEst} % del estimado de la semana`}>
+                <div style={{ width: `${pctEst}%` }} />
+              </div>
             </div>
           )}
         </div>
