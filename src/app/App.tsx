@@ -79,8 +79,16 @@ export function App({ repo }: { repo: Repo }) {
     const ap = ajustes?.apariencia ?? 'auto';
     if (ap === 'auto') delete document.documentElement.dataset.theme;
     else document.documentElement.dataset.theme = ap;
-    const dark = ap === 'oscuro' || (ap === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#1E1C1A' : '#F3EDE0');
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    // Color de la barra de arriba; se actualiza también si el dispositivo
+    // cambia de claro a oscuro (o al revés) con la app abierta.
+    const pintar = () => {
+      const dark = ap === 'oscuro' || (ap === 'auto' && mq.matches);
+      document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#1E1C1A' : '#F3EDE0');
+    };
+    pintar();
+    mq.addEventListener('change', pintar);
+    return () => mq.removeEventListener('change', pintar);
   }, [ajustes?.apariencia]);
 
   useEffect(() => { if (ajustes) ponerIdioma(ajustes.idioma); }, [ajustes?.idioma]);
