@@ -66,8 +66,10 @@ html, body { margin: 0; height: 100%; }
    desplazaran las dos, iPad y iPhone se quedan «enganchados» en una al llegar
    al final de la otra y no dejan seguir hasta levantar el dedo. */
 html, body { overflow: hidden; overscroll-behavior: none; }
-/* Sin zoom al tocar dos veces (el pellizco para ampliar sigue funcionando). */
-html, body, button, a, input, select, textarea, label { touch-action: manipulation; }
+/* Sin zoom al tocar dos veces (el pellizco para ampliar sigue funcionando).
+   En todos los elementos: touch-action no se hereda, y dentro de cada zona que
+   se desplaza (main, .contenido…) iOS solo mira esa zona y lo que hay dentro. */
+*, *::before, *::after { touch-action: manipulation; }
 body {
   background: var(--fondo);
   background-image: repeating-linear-gradient(0deg, rgba(120, 100, 60, 0.05) 0 1px, transparent 1px 4px);
