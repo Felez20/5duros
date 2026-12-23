@@ -74,9 +74,9 @@ function ApuntarCredito({ repo, hoy, puedeApuntar }: ApuntarProps) {
       <label class="etq">Concepto<input class="campo" value={concepto} placeholder="Por ejemplo: lavadora" onInput={(e) => setConcepto((e.target as HTMLInputElement).value)} /></label>
       <label class="etq">Importe<input class="campo" inputMode="decimal" value={imp} placeholder="0,00" onInput={(e) => setImp((e.target as HTMLInputElement).value)} /></label>
       <label class="etq">Tarjeta<input class="campo" value={tarjeta} placeholder="Por ejemplo: Visa" onInput={(e) => setTarjeta((e.target as HTMLInputElement).value)} /></label>
-      <div style={{ display: 'flex', gap: '8px' }}>
-        <label class="etq" style={{ flex: 1 }}>Fecha de compra<input class="campo" type="date" value={fecha} max={hoy} onInput={(e) => setFecha((e.target as HTMLInputElement).value as LocalDate)} /></label>
-        <label class="etq" style={{ flex: 1 }}>Día del cargo<input class="campo" type="date" value={cargo} onInput={(e) => setCargo((e.target as HTMLInputElement).value as LocalDate)} /></label>
+      <div class="fila-fechas">
+        <label class="etq">Fecha de compra<input class="campo" type="date" value={fecha} max={hoy} onInput={(e) => setFecha((e.target as HTMLInputElement).value as LocalDate)} /></label>
+        <label class="etq">Día del cargo<input class="campo" type="date" value={cargo} onInput={(e) => setCargo((e.target as HTMLInputElement).value as LocalDate)} /></label>
       </div>
       <label class="etq">Intereses (si los hay)<input class="campo" inputMode="decimal" value={int} placeholder="0,00" onInput={(e) => setInt((e.target as HTMLInputElement).value)} /></label>
       {error && <div class="aviso" role="alert">{error}</div>}

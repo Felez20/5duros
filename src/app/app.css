@@ -124,7 +124,7 @@ nav.abajo button[aria-current='page'] { color: var(--acento); font-weight: 700; 
 .tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 8px; }
 .pad { padding: 12px 14px; }
 .seg { display: flex; border: 1px solid var(--borde); border-radius: 8px; padding: 3px; background: var(--tarjeta); }
-.seg button { flex: 1; border: 0; border-radius: 6px; padding: 8px 12px; background: transparent; color: var(--tinta-2); min-height: 38px; }
+.seg button { flex: 1; border: 0; border-radius: 6px; padding: 8px 6px; white-space: nowrap; background: transparent; color: var(--tinta-2); min-height: 38px; }
 .seg button[aria-pressed='true'] { background: var(--acento-suave); color: var(--tinta); font-weight: 600; }
 .seg button:disabled { opacity: 0.45; cursor: not-allowed; }
 .fila { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
@@ -137,6 +137,7 @@ nav.abajo button[aria-current='page'] { color: var(--acento); font-weight: 700; 
 .barra.pasada > div { background: var(--acento); }
 .marca { display: inline-block; width: 10px; height: 10px; flex: none; }
 .btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; line-height: 1.2;
   border: 0; border-radius: 23px; min-height: 46px; padding: 0 20px; font-weight: 600; font-size: 16px;
   background: var(--acento-fondo); color: var(--sobre-acento);
 }
@@ -150,6 +151,11 @@ nav.abajo button[aria-current='page'] { color: var(--acento); font-weight: 700; 
 button.item { min-height: 44px; }
 .aviso { background: var(--acento-suave); border-radius: 8px; padding: 10px 12px; font-size: 13px; }
 .campo { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--borde); background: var(--fondo); font-size: 16px; }
+/* Fechas: en iPhone y iPad el campo de fecha tiene un ancho propio y se sale
+   del recuadro; así ocupa justo su sitio y el texto va a la izquierda. */
+.campo[type='date'] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; min-height: 46px; text-align: left; }
+.campo[type='date']::-webkit-date-and-time-value { text-align: left; }
+.fila-fechas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 label.etq { display: block; font-size: 13px; color: var(--tinta-2); margin: 8px 0 4px; }
 
 /* ───── Apuntar ───── */
