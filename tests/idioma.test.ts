@@ -13,7 +13,8 @@ describe('Catalán', () => {
     expect(traducirTexto('4 de abril')).toBe("4 d'abril");
     expect(traducirTexto('X 23')).toBe('Dc 23');
     expect(traducirTexto('Disponible al empezar la semana 2')).toBe('Disponible en començar la setmana 2');
-    expect(traducirTexto('④ de abril')).toBe("④ d'abril");
+    expect(traducirTexto('Estimado para gastar esta semana:')).toBe('Estimat per gastar aquesta setmana:');
+    expect(traducirTexto('80 % del estimado de la semana')).toBe("80 % de l'estimat de la setmana");
   });
   it('no toca importes ni lo que no conoce', () => {
     expect(traducirTexto('1.250,00 €')).toBe('1.250,00 €');

@@ -127,6 +127,7 @@ nav.abajo button[aria-current='page'] { color: var(--acento); font-weight: 700; 
 .negativo { color: var(--acento); }
 .barra { height: 8px; background: var(--linea); }
 .barra > div { height: 100%; background: var(--tinta); }
+.barra.pasada > div { background: var(--acento); }
 .marca { display: inline-block; width: 10px; height: 10px; flex: none; }
 .btn {
   border: 0; border-radius: 23px; min-height: 46px; padding: 0 20px; font-weight: 600; font-size: 16px;
