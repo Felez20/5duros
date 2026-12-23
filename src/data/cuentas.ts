@@ -18,7 +18,7 @@ import {
   type MonthResult,
   type PiggyWithdrawal,
 } from '../core/month';
-import { mesId, type Cierre, type GastoFijo, type Ingreso, type Mes, type MesId, type MovimientoHucha } from './db';
+import { mesId, type Cierre, type EstimarFijo, type FrecuenciaFijo, type GastoFijo, type Ingreso, type Mes, type MesId, type MovimientoHucha } from './db';
 
 export interface Datos {
   meses: Mes[];
@@ -47,6 +47,63 @@ export function mesSiguiente(id: MesId): MesId {
 export const ingresosNormales = (d: Datos, id: MesId) =>
   d.ingresos.filter((i) => i.mes_id === id && !i.borrado && i.origen === 'normal');
 export const fijosDe = (d: Datos, id: MesId) => d.fijos.filter((f) => f.mes_id === id && !f.borrado);
+/** Gasto fijo propio (no viene de una compra con tarjeta ni de un imprevisto). */
+const fijoPropio = (f: GastoFijo) => !f.compra_id && !f.imprevisto_id;
+const alEuro = (c: Cents): Cents => Math.ceil(c / 100) * 100;
+
+/**
+ * Importe propuesto para un gasto fijo estimado en el borrador de `destino`
+ * (adaptación digital). El libro pide estimar con la media de las facturas y
+ * redondear al alza: aquí se redondea al euro.
+ * - media3: media de las 3 últimas facturas reales de ese concepto.
+ * - mismo_mes: media del mismo mes de los últimos 3 años (factura real o, si
+ *   no la hay, lo estimado), para gastos que cambian con la estación (luz).
+ *   Con un solo año, ese; con dos, la media de los dos.
+ * Sin datos, se queda el importe de la última vez (`anterior`).
+ */
+export function importePropuesto(d: Datos, destino: MesId, f: Pick<GastoFijo, 'concepto_id' | 'importe' | 'estimar'>): Cents {
+  const mismos = d.fijos.filter((x) => !x.borrado && fijoPropio(x) && x.concepto_id === f.concepto_id && x.mes_id < destino);
+  if ((f.estimar ?? 'media3') === 'mismo_mes') {
+    const { year, month } = refDeMes(destino);
+    const anios = [1, 2, 3]
+      .map((k) => mismos.find((x) => x.mes_id === mesId(year - k, month)))
+      .filter((x): x is GastoFijo => !!x)
+      .map((x) => x.real ?? x.importe);
+    return anios.length ? alEuro(Math.ceil(sum(anios) / anios.length)) : f.importe;
+  }
+  const reales = mismos.filter((x) => x.real !== null).sort((a, b) => b.mes_id.localeCompare(a.mes_id)).slice(0, 3);
+  if (!reales.length) return f.importe;
+  return alEuro(Math.ceil(sum(reales.map((x) => x.real!)) / reales.length));
+}
+
+export interface FijoBorrador {
+  concepto_id: string;
+  importe: Cents;
+  tipo: 'invariable' | 'estimado';
+  frecuencia?: FrecuenciaFijo;
+  estimar?: EstimarFijo;
+}
+
+/**
+ * Gastos fijos que entran en el borrador de `id` (F2.1): los mensuales del mes
+ * anterior y los de cada 2 meses de hace dos meses. Los estimados llevan el
+ * importe propuesto.
+ */
+export function fijosParaBorrador(d: Datos, id: MesId): FijoBorrador[] {
+  const prev = mesAnterior(id);
+  const origen = [
+    ...fijosDe(d, prev).filter((f) => fijoPropio(f) && f.frecuencia !== 'bimestral'),
+    ...fijosDe(d, mesAnterior(prev)).filter((f) => fijoPropio(f) && f.tipo === 'estimado' && f.frecuencia === 'bimestral'),
+  ];
+  return origen.map((f) => {
+    if (f.tipo !== 'estimado') return { concepto_id: f.concepto_id, importe: f.importe, tipo: f.tipo };
+    return {
+      concepto_id: f.concepto_id, tipo: f.tipo, frecuencia: f.frecuencia ?? 'mensual', estimar: f.estimar ?? 'media3',
+      importe: importePropuesto(d, id, f),
+    };
+  });
+}
+
 export const cierreDe = (d: Datos, id: MesId) => d.cierres.find((c) => c.mes_id === id && !c.borrado && c.confirmado);
 
 export function salidasHucha(d: Datos, id: MesId): PiggyWithdrawal[] {

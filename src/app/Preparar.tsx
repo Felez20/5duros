@@ -9,7 +9,7 @@ import { formatEuros, parseEuros, type Cents } from '../core/money';
 import { plannedSavingFromWeekly } from '../core/month';
 import { budgetDeBorrador, fijosDe, ingresosNormales, type Datos } from '../data/cuentas';
 import { useLive, type Repo } from '../data/repo';
-import type { Concepto, Mes } from '../data/db';
+import type { Concepto, EstimarFijo, FrecuenciaFijo, GastoFijo, Mes } from '../data/db';
 import { MESES } from './textos';
 import { Euros, Ventana } from './piezas';
 
@@ -91,20 +91,43 @@ function Ingresos({ repo, mes, ingresos, redondeo, intenta }: { repo: Repo; mes:
   );
 }
 
+/** «· estimado · cada 2 meses · mismo mes del año anterior» */
+function detalleEstimado(f: GastoFijo): string {
+  return '· estimado'
+    + (f.frecuencia === 'bimestral' ? ' · cada 2 meses' : '')
+    + (f.estimar === 'mismo_mes' ? ' · media del mismo mes' : '');
+}
+
 function Fijos({ repo, mes, fijos, conceptos, redondeo, intenta }: { repo: Repo; mes: Mes; fijos: import('../data/db').GastoFijo[]; conceptos: Concepto[]; redondeo: boolean; intenta: Intenta }) {
   const opciones = conceptos.filter((c) => c.ambito === 'fijo' && !c.oculto);
   const [concepto, setConcepto] = useState(opciones[0]?.id ?? '');
   const [imp, setImp] = useState('');
   const [estimado, setEstimado] = useState(false);
+  const [frecuencia, setFrecuencia] = useState<FrecuenciaFijo>('mensual');
+  const [estimar, setEstimar] = useState<EstimarFijo>('media3');
   const nombre = (id: string) => conceptos.find((c) => c.id === id)?.nombre ?? '—';
-  const add = async () => { if (await intenta(() => repo.guardarFijo(mes.id, { concepto_id: concepto, importe: leer(imp), tipo: estimado ? 'estimado' : 'invariable' }))) setImp(''); };
+  const [editando, setEditando] = useState<string | null>(null);
+  const limpiar = () => { setImp(''); setEditando(null); };
+  const add = async () => {
+    const tipo = estimado ? 'estimado' : 'invariable';
+    if (await intenta(() => repo.guardarFijo(mes.id, { id: editando ?? undefined, concepto_id: concepto, importe: leer(imp), tipo, frecuencia, estimar }))) limpiar();
+  };
+  /** Tocar un gasto fijo lo pasa al formulario para cambiarlo. */
+  const editar = (f: GastoFijo) => {
+    setEditando(f.id); setConcepto(f.concepto_id); setImp(formatEuros(f.importe).replace(' €', ''));
+    setEstimado(f.tipo === 'estimado'); setFrecuencia(f.frecuencia ?? 'mensual'); setEstimar(f.estimar ?? 'media3');
+  };
   return (
     <>
-      <div class="muted" style={{ fontSize: '13px' }}>② Pagos fijos del mes. Marca «estimado» los que varían (luz, agua…): cuando llegue la factura podrás poner el importe real.</div>
+      <div class="muted" style={{ fontSize: '13px' }}>② Pagos fijos del mes. Marca «estimado» los que varían (luz, agua…): cuando llegue la factura podrás poner el importe real. Toca uno para cambiarlo.</div>
       <div class="lista">
         {fijos.map((f) => (
           <div class="item" key={f.id}>
-            <span>{f.nombre ?? nombre(f.concepto_id)} {f.tipo === 'estimado' && <small class="muted">· estimado</small>}</span>
+            {f.compra_id || f.imprevisto_id
+              ? <span>{f.nombre ?? nombre(f.concepto_id)} {f.tipo === 'estimado' && <small class="muted">· estimado</small>}</span>
+              : <button type="button" class="enlace-item" aria-label={`Cambiar ${f.nombre ?? nombre(f.concepto_id)}`} onClick={() => editar(f)}>
+                  {f.nombre ?? nombre(f.concepto_id)} {f.tipo === 'estimado' && <small class="muted">{detalleEstimado(f)}</small>}
+                </button>}
             <span style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
               <Euros c={f.importe} redondeo={redondeo} />
               <button type="button" class="chip-btn" aria-label="Quitar" onClick={() => intenta(() => repo.quitarLinea('fijos', f.id))}>✕</button>
@@ -117,11 +140,31 @@ function Fijos({ repo, mes, fijos, conceptos, redondeo, intenta }: { repo: Repo;
           {opciones.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
         </select>
         <input class="campo" style={{ width: '110px' }} inputMode="decimal" placeholder="Importe" value={imp} onInput={(e) => setImp((e.target as HTMLInputElement).value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
-        <button type="button" class="btn sec" disabled={!concepto || leer(imp) <= 0} onClick={add}>+</button>
+        <button type="button" class="btn sec" disabled={!concepto || leer(imp) <= 0} onClick={add}>{editando ? 'Guardar' : '+'}</button>
+        {editando && <button type="button" class="btn sec" onClick={limpiar}>Cancelar</button>}
       </div>
       <label style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px' }}>
         <input type="checkbox" checked={estimado} onChange={(e) => setEstimado((e.target as HTMLInputElement).checked)} /> Importe estimado (varía cada mes)
       </label>
+      {estimado && (
+        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+          <select class="campo" style={{ flex: '1 1 140px' }} value={frecuencia} aria-label="Cada cuánto llega la factura"
+            onChange={(e) => setFrecuencia((e.target as HTMLSelectElement).value as FrecuenciaFijo)}>
+            <option value="mensual">Mensual</option>
+            <option value="bimestral">Cada 2 meses</option>
+          </select>
+          <select class="campo" style={{ flex: '2 1 220px' }} value={estimar} aria-label="Importe propuesto el próximo mes"
+            onChange={(e) => setEstimar((e.target as HTMLSelectElement).value as EstimarFijo)}>
+            <option value="media3">Media de las 3 últimas facturas</option>
+            <option value="mismo_mes">Media del mismo mes (últimos 3 años)</option>
+          </select>
+        </div>
+      )}
+      {estimado && (
+        <div class="muted" style={{ fontSize: '12px' }}>
+          {`Aparecerá sola ${frecuencia === 'bimestral' ? 'cada 2 meses' : 'cada mes'}, con el importe propuesto. Siempre puedes cambiarlo al preparar el mes.`}
+        </div>
+      )}
       <div class="muted" style={{ fontSize: '12px' }}>¿Falta un concepto? Añádelo en Ajustes › Conceptos › Gastos fijos.</div>
       <div class="fila" style={{ fontWeight: 600 }}><span>② Total gastos fijos</span><Euros c={fijos.reduce((a, f) => a + f.importe, 0)} redondeo={redondeo} /></div>
     </>

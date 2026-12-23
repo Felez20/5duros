@@ -77,8 +77,15 @@ const CA: Record<string, string> = {
   '① Lo que cobras este mes (nómina, extras…). Viene copiado del mes anterior: revisa y cambia lo que haga falta.':
     "① El que cobres aquest mes (nòmina, extres…). Ve copiat del mes anterior: revisa i canvia el que calgui.",
   '① Total ingresos': '① Total ingressos', '② Total gastos fijos': '② Total despeses fixes',
-  '② Pagos fijos del mes. Marca «estimado» los que varían (luz, agua…): cuando llegue la factura podrás poner el importe real.':
-    "② Pagaments fixos del mes. Marca «estimat» els que varien (llum, aigua…): quan arribi la factura podràs posar l'import real.",
+  '② Pagos fijos del mes. Marca «estimado» los que varían (luz, agua…): cuando llegue la factura podrás poner el importe real. Toca uno para cambiarlo.':
+    "② Pagaments fixos del mes. Marca «estimat» els que varien (llum, aigua…): quan arribi la factura podràs posar l'import real. Toca'n un per canviar-lo.",
+  'Mensual': 'Mensual', 'Cada 2 meses': 'Cada 2 mesos', 'Media de las 3 últimas facturas': 'Mitjana de les 3 últimes factures',
+  'Media del mismo mes (últimos 3 años)': 'Mitjana del mateix mes (últims 3 anys)', 'Cada cuánto llega la factura': 'Cada quant arriba la factura',
+  'Importe propuesto el próximo mes': 'Import proposat el mes vinent',
+  'Aparecerá sola cada 2 meses, con el importe propuesto. Siempre puedes cambiarlo al preparar el mes.': 'Apareixerà sola cada 2 mesos, amb l\'import proposat. Sempre el pots canviar en preparar el mes.',
+  'Aparecerá sola cada mes, con el importe propuesto. Siempre puedes cambiarlo al preparar el mes.': 'Apareixerà sola cada mes, amb l\'import proposat. Sempre el pots canviar en preparar el mes.',
+  '· estimado · cada 2 meses': '· estimat · cada 2 mesos', '· estimado · media del mismo mes': '· estimat · mitjana del mateix mes',
+  '· estimado · cada 2 meses · media del mismo mes': '· estimat · cada 2 mesos · mitjana del mateix mes',
   'Importe estimado (varía cada mes)': 'Import estimat (varia cada mes)', '· estimado': '· estimat',
   '¿Falta un concepto? Añádelo en Ajustes › Conceptos › Gastos fijos.': 'Hi falta un concepte? Afegeix-lo a Ajustos › Conceptes › Despeses fixes.',
   'Ahorras lo que sobre al final del mes.': 'Estalvies el que sobri al final del mes.',
@@ -253,7 +260,7 @@ const PATRONES: [RegExp, string][] = [
   [/^Presupuesto del mes pendiente: prepáralo en Ver › Mes\.$/, 'Pressupost del mes pendent: prepara’l a Veure › Mes.'], [/^Calendario de (\S+)$/, 'Calendari de $1'],
   [/^Revisa el paso 3: (.+)$/, 'Revisa el pas 3: $1'], [/^Opción ([ABC]) (.+)$/, 'Opció $1 $2'], [/^④ será el monedero de la semana 1\. Opción ([ABC])\.$/, '④ serà el moneder de la setmana 1. Opció $1.'],
   [/^① − ② = (.*)$/, '① − ② = $1'], [/^\. Elige cómo ahorrar este mes \((\d) semanas\)\.$/, ". Tria com estalviar aquest mes ($1 setmanes)."],
-  [/^Disponible al empezar la semana (\d+)$/, 'Disponible en començar la setmana $1'],
+  [/^Cambiar (.+)$/, 'Canviar $1'], [/^Disponible al empezar la semana (\d+)$/, 'Disponible en començar la setmana $1'],
   [/^Estimado para gastar esta semana:$/, 'Estimat per gastar aquesta setmana:'], [/^Te has pasado del estimado de la semana$/, "T'has passat de l'estimat de la setmana"],
   [/^(\d+) % del estimado de la semana$/, "$1 % de l'estimat de la setmana"],
   [/^Monedero de la semana (\d+) · (.+)$/, 'Moneder de la setmana $1 · $2'], [/^Contraseña nueva$/, 'Contrasenya nova'],

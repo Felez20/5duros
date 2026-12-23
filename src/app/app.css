@@ -271,3 +271,6 @@ table.anual th { font-weight: 600; color: var(--tinta-2); font-size: 12px; }
 header.top, .ancha aside { border-top: 4px solid var(--kakebo, transparent); }
 .ancha aside .kakebo-btn { margin: -8px 0 16px; align-self: flex-start; }
 .autor { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; font-size: 10px; font-weight: 700; background: var(--linea); color: var(--tinta-2); margin-left: 6px; vertical-align: middle; }
+
+/* Elemento de lista que se puede tocar para cambiarlo */
+.enlace-item { border: 0; background: transparent; padding: 0; text-align: left; color: inherit; font: inherit; min-height: 32px; }
