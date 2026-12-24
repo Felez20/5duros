@@ -19,6 +19,7 @@ import { servicioNube, useNube, type ServicioNube } from '../app/servicio';
 import { CATEGORIA, MESES, capital, diaCorto } from '../app/textos';
 import { toExpenses, vistaMes, vistaSemana, type PresuFn } from '../app/vista';
 import { crearBloqueo, codigoValido } from './codigo';
+import { esApk } from './modo';
 import { conceptosDe, gastosDelDia, paginar, porcentajeGastado, pulsarTecla } from './logica';
 
 type Pantalla = 'monedero' | 'importe' | 'concepto' | 'guardado' | 'hoy' | 'semana' | 'kakebo' | 'codigo';
@@ -33,6 +34,23 @@ interface Borrador {
 }
 
 const bloqueo = crearBloqueo();
+
+/**
+ * Botón ← del teléfono: vuelve a la pantalla anterior. En el monedero (o al
+ * entrar y con la app bloqueada) deja la app en segundo plano, como las demás.
+ */
+let alAtras: (() => boolean) | null = null;
+function useBotonAtras(): void {
+  useEffect(() => {
+    if (!esApk()) return;
+    let quitar: { remove: () => Promise<void> } | null = null;
+    let vivo = true;
+    import('@capacitor/app').then(({ App }) =>
+      App.addListener('backButton', () => { if (!alAtras?.()) App.minimizeApp(); }).then((h) => { if (vivo) quitar = h; else h.remove(); }),
+    ).catch(() => undefined);
+    return () => { vivo = false; quitar?.remove(); };
+  }, []);
+}
 const MINUTOS_BLOQUEO = 1;
 
 const eur = (c: Cents) => formatEuros(c);
@@ -108,6 +126,7 @@ export function Tinta({ repo }: { repo: Repo }) {
   const [sesionLeida, setSesionLeida] = useState(false);
   useEffect(() => { nube().auth.getSession().finally(() => setSesionLeida(true)); }, []);
   const [bloqueada, setBloqueada] = useBloqueadaTinta();
+  useBotonAtras();
 
   if (!sesionLeida) return <Caja etiqueta="Cargando"><div class="t-centro"><div class="t-logo">五Duros</div></div></Caja>;
   if (!e.sesion) return <Entrar srv={srv} />;
@@ -132,6 +151,15 @@ function Principal({ repo, srv, onBloquear }: { repo: Repo; srv: ServicioNube; o
 
   const mapa = useMemo(() => new Map((conceptos ?? []).map((c) => [c.id, c])), [conceptos]);
   const expenses = useMemo(() => toExpenses(gastos ?? [], mapa), [gastos, mapa]);
+
+  // Botón ← del teléfono: adónde vuelve cada pantalla.
+  useEffect(() => {
+    const anterior: Partial<Record<Pantalla, Pantalla>> = {
+      importe: volverA, concepto: 'importe', guardado: 'monedero', hoy: 'monedero', semana: 'monedero', kakebo: 'monedero', codigo: 'kakebo',
+    };
+    alAtras = () => { const a = anterior[pantalla]; if (!a) return false; setPantalla(a); return true; };
+    return () => { alAtras = null; };
+  }, [pantalla, volverA]);
 
   // La pantalla siempre arriba al cambiar (por si el teclado la movió).
   useEffect(() => { window.scrollTo(0, 0); }, [pantalla]);
