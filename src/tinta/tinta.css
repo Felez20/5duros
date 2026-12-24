@@ -9,7 +9,8 @@ html.tinta-html, html.tinta-html body, html.tinta-html #app { height: 100%; over
 html.tinta-html body { margin: 0; background: #fff; color: #000; }
 .tinta, .tinta * { box-sizing: border-box; transition: none !important; animation: none !important; box-shadow: none !important; }
 .tinta {
-  height: 100%; overflow: hidden;
+  /* Si algo no cupiera (letra grande del sistema), se puede desplazar: nunca queda nada fuera. */
+  height: 100%; overflow-x: hidden; overflow-y: auto;
   display: flex; flex-direction: column;
   /* Las barras del sistema (hora, batería) no tapan nada: se suma su altura. */
   padding: calc(1.75rem + env(safe-area-inset-top, 0px)) 1.75rem calc(2rem + env(safe-area-inset-bottom, 0px));
@@ -85,7 +86,7 @@ html.tinta-html body { margin: 0; background: #fff; color: #000; }
 .t-nav { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding-top: 1.125rem; flex-shrink: 0; }
 .t-nav span { font-size: 1.375rem; font-weight: 500; text-align: center; }
 .t-flecha { width: 3.25rem; height: 3.25rem; display: flex; align-items: center; justify-content: center; border-radius: 0.625rem !important; flex-shrink: 0; }
-.t-dia { display: flex; justify-content: space-between; padding: 0.5rem 0.125rem; border-bottom: 1px solid #000; font-size: 1.25rem; }
+.t-dia { display: flex; justify-content: space-between; padding: 0.4375rem 0.125rem; border-bottom: 1px solid #000; font-size: 1.25rem; }
 .t-dia.hoy { font-weight: 700; }
 .t-catsum { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem; padding-top: 0.625rem; }
 .t-catsum > div { display: flex; align-items: center; gap: 0.625rem; padding: 0.75rem; border: 2px solid #000; border-radius: 0.75rem; min-width: 0; }
