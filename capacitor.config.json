@@ -1,0 +1,14 @@
+{
+  "appId": "com.cincoduros.kakebo",
+  "appName": "五Duros",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#FFFFFF"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}
