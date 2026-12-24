@@ -9,6 +9,8 @@ import './tinta.css';
  * calcula con el espacio que de verdad queda libre en la pantalla, sin la
  * barra de la hora y la batería, para que cada pantalla quepa entera.
  */
+let anchoBase = 0;
+let altoBase = 0;
 function ajustarLetra(): void {
   const sonda = document.createElement('div');
   sonda.style.cssText = 'position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';
@@ -16,9 +18,17 @@ function ajustarLetra(): void {
   const cs = getComputedStyle(sonda);
   const barras = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
   sonda.remove();
-  const alto = document.documentElement.clientHeight - (barras || 0);
   const ancho = document.documentElement.clientWidth;
-  if (alto > 0 && ancho > 0) document.documentElement.style.fontSize = `${Math.min(ancho / 30, alto / 52)}px`;
+  const alto = document.documentElement.clientHeight - (barras || 0);
+  if (alto <= 0 || ancho <= 0) return;
+  // Al abrirse el teclado la pantalla se queda más baja pero igual de ancha:
+  // entonces la letra no cambia (la pantalla se desplaza). Solo se recalcula
+  // si cambia el ancho o si hay más alto que antes.
+  if (ancho === anchoBase && alto <= altoBase) return;
+  if (ancho !== anchoBase) altoBase = 0;
+  anchoBase = ancho;
+  altoBase = Math.max(altoBase, alto);
+  document.documentElement.style.fontSize = `${Math.min(ancho / 30, altoBase / 52)}px`;
 }
 
 export function arrancar(repo: Repo, raiz: HTMLElement): void {

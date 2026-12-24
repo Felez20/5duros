@@ -378,6 +378,7 @@ function ConceptoPaso({ repo, conceptos, borrador, onCambiar, onVolver, onGuarda
       </div>
       <label class="t-campo">Descripción (opcional)
         <input type="text" value={borrador.desc} maxLength={120} placeholder="Por ejemplo: mercado"
+          onFocus={(ev) => { const el = ev.currentTarget; setTimeout(() => el.scrollIntoView({ block: 'center' }), 300); }}
           onInput={(ev) => onCambiar({ ...borrador, desc: (ev.target as HTMLInputElement).value })} />
       </label>
       {error && <div class="t-aviso" role="alert" style={{ marginTop: '0.75rem' }}>{error}</div>}
