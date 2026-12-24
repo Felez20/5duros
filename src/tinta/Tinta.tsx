@@ -202,7 +202,6 @@ function Principal({ repo, srv, onBloquear }: { repo: Repo; srv: ServicioNube; o
     default:
       return (
         <Monedero srv={srv} hoy={hoy} vista={vistaSemana(expenses, hoy, presupuesto)} disponible={vistaMes(expenses, hoy, presupuesto).disponible}
-          aviso={puedeApuntar(hoy)}
           onApuntar={() => apuntarNuevo('monedero')} onHoy={() => { setDia(hoy); setPantalla('hoy'); }}
           onSemana={() => { setSemana(hoy); setPantalla('semana'); }} onKakebo={() => setPantalla('kakebo')} />
       );
@@ -211,8 +210,8 @@ function Principal({ repo, srv, onBloquear }: { repo: Repo; srv: ServicioNube; o
 
 /* ——— 1 · Monedero ——— */
 
-function Monedero({ srv, hoy, vista, disponible, aviso, onApuntar, onHoy, onSemana, onKakebo }: {
-  srv: ServicioNube; hoy: LocalDate; vista: ReturnType<typeof vistaSemana>; disponible: Cents | null; aviso: string | null;
+function Monedero({ srv, hoy, vista, disponible, onApuntar, onHoy, onSemana, onKakebo }: {
+  srv: ServicioNube; hoy: LocalDate; vista: ReturnType<typeof vistaSemana>; disponible: Cents | null;
   onApuntar: () => void; onHoy: () => void; onSemana: () => void; onKakebo: () => void;
 }) {
   const e = useNube(srv);
@@ -232,7 +231,6 @@ function Monedero({ srv, hoy, vista, disponible, aviso, onApuntar, onHoy, onSema
           <div class="t-etq" style={{ marginTop: '2.25rem' }}>Monedero de la semana</div>
           <div class="serif t-media">Pendiente</div>
           <div style={{ marginTop: '0.625rem', fontSize: '1.1875rem' }}>Gastado esta semana: {eur(m.gastado)}</div>
-          <div class="t-aviso" style={{ marginTop: '1rem' }}>Prepara el mes en el iPhone, el iPad o el ordenador para ver lo que queda.</div>
         </>
       ) : (
         <>
@@ -250,8 +248,6 @@ function Monedero({ srv, hoy, vista, disponible, aviso, onApuntar, onHoy, onSema
           <b>{eur(disponible)}</b>
         </div>
       )}
-      {aviso && <div class="t-aviso" style={{ marginTop: '1rem' }}>{aviso}</div>}
-      {e.error && <div class="t-aviso" style={{ marginTop: '1rem' }}>Sin sincronizar: {e.error}</div>}
       <div class="crece" />
       <div class="t-pila">
         <button type="button" class="t-btn negro" onClick={onApuntar}><Icono n="mas" tam={1.875} grosor={2.5} />Apuntar gasto</button>
@@ -351,7 +347,6 @@ function ConceptoPaso({ repo, conceptos, borrador, onCambiar, onVolver, onGuarda
           </button>
         ))}
         {conMas && <button type="button" onClick={() => setPagina(pag.pagina + 1)}>Más… ({pag.pagina + 1}/{pag.paginas})</button>}
-        {lista.length === 0 && <div style={{ gridColumn: '1 / -1', fontSize: '1.125rem' }}>No hay conceptos en esta categoría. Créalos en el iPhone o el iPad.</div>}
       </div>
       <label class="t-campo">Descripción (opcional)
         <input type="text" value={borrador.desc} maxLength={120} placeholder="Por ejemplo: mercado"
@@ -438,7 +433,7 @@ function Hoy({ gastos, conceptos, dia, hoy, onDia, onVolver, onCorregir, onApunt
       {delDia.length === 0 && <div style={{ paddingTop: '1rem' }}>Ningún gasto este día.</div>}
       {delDia.length > 0 && (
         <div style={{ paddingTop: '0.875rem', fontSize: '1.0625rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
-          <span>Toca un gasto para corregirlo o borrarlo.</span>
+          <span />
           {pag.paginas > 1 && <button type="button" class="t-btn peq" onClick={() => setPagina(pag.pagina + 1)}>Más ({pag.pagina + 1}/{pag.paginas})</button>}
         </div>
       )}
@@ -487,7 +482,6 @@ function Semana({ vista, hoy, onSemana, onVolver }: {
       <div class="crece" />
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
         <button type="button" class="t-btn peq" onClick={() => onSemana(addDays(week.start, -7))}>‹ Anterior</button>
-        <span style={{ fontSize: '0.875rem', textAlign: 'center' }}>Mes completo en el iPad</span>
         <button type="button" class="t-btn peq" disabled={esta} onClick={() => onSemana(addDays(week.start, 7))}>Siguiente ›</button>
       </div>
     </Caja>
@@ -530,9 +524,6 @@ function Kakebo({ srv, quedan, onVolver, onCodigo, onBloquear }: {
             </button>
           );
         })}
-      </div>
-      <div style={{ paddingTop: '1.375rem', fontSize: '1.125rem', lineHeight: 1.4 }}>
-        Lo que apuntes aquí aparece en el iPhone, el iPad y el ordenador. Sin cobertura se guarda en el teléfono y se envía al volver la conexión.
       </div>
       {e.error && <div class="t-aviso" style={{ marginTop: '0.75rem' }}>{e.error}</div>}
       <div class="crece" />
@@ -591,7 +582,7 @@ function PonerCodigo({ onListo }: { onListo: () => void }) {
   return (
     <Caja etiqueta="Código de bloqueo">
       <Cabecera titulo="Código" onVolver={onListo} />
-      <div style={{ paddingTop: '1.375rem' }}>{primero === null ? 'Elige un código de 4 a 8 cifras. Se pedirá al abrir la app tras un minuto sin usarla.' : 'Escríbelo otra vez.'}</div>
+      <div style={{ paddingTop: '1.375rem' }}>{primero === null ? 'Elige un código de 4 a 8 cifras' : 'Escríbelo otra vez'}</div>
       <Puntos n={valor.length} />
       {error && <div class="t-aviso" role="alert">{error}</div>}
       <div class="crece" />
@@ -619,7 +610,6 @@ function Bloqueo({ srv, onAbrir }: { srv: ServicioNube; onAbrir: () => void }) {
         <label class="t-campo">Contraseña de tu cuenta
           <input type="password" autoComplete="current-password" value={clave} onInput={(ev) => setClave((ev.target as HTMLInputElement).value)} />
         </label>
-        <div style={{ paddingTop: '0.875rem', fontSize: '1.0625rem' }}>Al abrir con la contraseña se quita el código; puedes poner otro en Kakebo.</div>
         {error && <div class="t-aviso" role="alert" style={{ marginTop: '0.75rem' }}>{error}</div>}
         <div class="crece" />
         <button type="button" class="t-btn negro" disabled={!clave} onClick={async () => {
@@ -660,7 +650,6 @@ function Entrar({ srv }: { srv: ServicioNube }) {
     <Caja etiqueta="Entrar">
       <div class="t-cab"><div class="t-logo">五Duros</div></div>
       <div style={{ paddingTop: '1.375rem', fontSize: '1.375rem', fontWeight: 700 }}>Entra con tu cuenta</div>
-      <div style={{ paddingTop: '0.5rem', fontSize: '1.0625rem' }}>La misma del iPhone y el iPad. Tus datos se descargan y se mantienen al día.</div>
       <label class="t-campo">Correo
         <input type="email" autoComplete="username" inputMode="email" value={correo} onInput={(ev) => setCorreo((ev.target as HTMLInputElement).value)} />
       </label>
@@ -670,7 +659,6 @@ function Entrar({ srv }: { srv: ServicioNube }) {
       </label>
       {error && <div class="t-aviso" role="alert" style={{ marginTop: '0.875rem' }}>{error}</div>}
       <div class="crece" />
-      <div style={{ fontSize: '1rem', paddingBottom: '0.875rem' }}>¿Sin cuenta o sin contraseña? Créala o recupérala en el iPhone o el iPad.</div>
       <button type="button" class="t-btn negro" disabled={!correo || !clave || entrando} onClick={entrar}>{entrando ? 'Entrando…' : 'Entrar'}</button>
     </Caja>
   );
