@@ -5,12 +5,14 @@
  * cualquier otra, así la pantalla entera cabe sin desplazar.
  */
 html.tinta-html { font-size: min(3.3333vw, 2vh); background: #fff; }
+html.tinta-html, html.tinta-html body, html.tinta-html #app { height: 100%; overflow: hidden; }
 html.tinta-html body { margin: 0; background: #fff; color: #000; }
 .tinta, .tinta * { box-sizing: border-box; transition: none !important; animation: none !important; box-shadow: none !important; }
 .tinta {
-  height: 100vh; height: 100dvh; overflow: hidden;
+  height: 100%; overflow: hidden;
   display: flex; flex-direction: column;
-  padding: 1.75rem 1.75rem 2rem;
+  /* Las barras del sistema (hora, batería) no tapan nada: se suma su altura. */
+  padding: calc(1.75rem + env(safe-area-inset-top, 0px)) 1.75rem calc(2rem + env(safe-area-inset-bottom, 0px));
   background: #fff; color: #000;
   font-family: Roboto, Inter, system-ui, sans-serif; font-size: 1.25rem; line-height: 1.3;
   -webkit-tap-highlight-color: transparent; user-select: none;
