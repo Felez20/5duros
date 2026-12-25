@@ -6,7 +6,7 @@
  * app principal; solo cambia la pantalla.
  */
 import type { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { addDays, firstUsableMonth, formatDate, monthOfDate, todayInMadrid, type LocalDate } from '../core/calendar';
 import { formatEuros, type Cents } from '../core/money';
 import { CATEGORIES, type Category } from '../core/month';
@@ -332,6 +332,23 @@ function ConceptoPaso({ repo, conceptos, borrador, onCambiar, onVolver, onGuarda
   const [pagina, setPagina] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [confirmarBorrar, setConfirmarBorrar] = useState(false);
+  // Mientras se escribe la descripción, la pantalla se compacta para que
+  // todo quepa encima del teclado. Al cerrarlo (← del teléfono) vuelve entera.
+  const [escribiendo, setEscribiendo] = useState(false);
+  const campo = useRef<HTMLInputElement>(null);
+  const dejarDeEscribir = () => { setEscribiendo(false); campo.current?.blur(); };
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    if (!escribiendo) return;
+    let minimo = window.innerHeight;
+    const alCambiar = () => {
+      const alto = window.innerHeight;
+      minimo = Math.min(minimo, alto);
+      if (alto - minimo > 80) dejarDeEscribir(); // el teclado se ha cerrado
+    };
+    window.addEventListener('resize', alCambiar);
+    return () => window.removeEventListener('resize', alCambiar);
+  }, [escribiendo]);
 
   const lista = conceptosDe(conceptos, cat, borrador.concepto);
   // Con más de 6 conceptos, 5 por página y «Más…» pasa a la siguiente.
@@ -359,8 +376,9 @@ function ConceptoPaso({ repo, conceptos, borrador, onCambiar, onVolver, onGuarda
 
   return (
     <Caja etiqueta="Apuntar: concepto">
-      <Cabecera titulo="Concepto" onVolver={onVolver} dato={eur(borrador.cents)} fuerte />
-      <div class="t-cats" role="group" aria-label="Categoría">
+      <Cabecera titulo="Concepto" onVolver={escribiendo ? dejarDeEscribir : onVolver} dato={eur(borrador.cents)} fuerte />
+      {escribiendo && <p class="t-elegido">{elegido ? `${(CATEGORIA as Record<string, string>)[elegido.ambito] ?? ''} · ${elegido.nombre}` : ''}</p>}
+      {!escribiendo && <><div class="t-cats" role="group" aria-label="Categoría">
         {CATEGORIES.map((k) => (
           <button type="button" key={k} aria-pressed={cat === k} onClick={() => { setCat(k); setPagina(0); }}>
             <Icono n={k} tam={1.75} />{CATEGORIA[k]}
@@ -375,13 +393,15 @@ function ConceptoPaso({ repo, conceptos, borrador, onCambiar, onVolver, onGuarda
           </button>
         ))}
         {conMas && <button type="button" onClick={() => setPagina(pag.pagina + 1)}>Más… ({pag.pagina + 1}/{pag.paginas})</button>}
-      </div>
-      <label class="t-campo">Descripción (opcional)
-        <input type="text" value={borrador.desc} maxLength={120} placeholder="Por ejemplo: mercado"
+      </div></>}
+      <label class={`t-campo${escribiendo ? ' compacto' : ''}`}>Descripción (opcional)
+        <input ref={campo} type="text" value={borrador.desc} maxLength={120} placeholder="Por ejemplo: mercado" enterKeyHint="done"
+          onFocus={() => setEscribiendo(true)} onClick={() => setEscribiendo(true)}
+          onKeyDown={(ev) => { if (ev.key === 'Enter') { ev.preventDefault(); dejarDeEscribir(); } }}
           onInput={(ev) => onCambiar({ ...borrador, desc: (ev.target as HTMLInputElement).value })} />
       </label>
       {error && <div class="t-aviso" role="alert" style={{ marginTop: '0.75rem' }}>{error}</div>}
-      <div class="crece" />
+      {escribiendo ? <div style={{ height: '0.875rem', flexShrink: 0 }} /> : <div class="crece" />}
       {borrador.editId ? (
         <div class="t-dos">
           <button type="button" class="t-btn sec" onClick={borrar}>{confirmarBorrar ? '¿Borrar? Toca' : 'Borrar'}</button>

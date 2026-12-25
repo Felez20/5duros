@@ -106,3 +106,7 @@ html.tinta-html body { margin: 0; background: #fff; color: #000; }
 .t-puntos { display: flex; gap: 1rem; justify-content: center; padding: 1.25rem 0; }
 .t-puntos i { width: 1.25rem; height: 1.25rem; border: 2px solid #000; border-radius: 50%; }
 .t-puntos i.lleno { background: #000; }
+
+/* Concepto compactado mientras se escribe la descripción. */
+.t-elegido { margin: 0.875rem 0 0; font-size: 1.25rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
+.t-campo.compacto { padding-top: 0.625rem; }
